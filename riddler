@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>החידה היומית</title>
+<style>
+:root{--bg:#f5f3ee;--card:#fff;--text:#1d1d1f;--muted:#6b6b70;--accent:#5b4bdb;--ok:#1f9d55;--bad:#d64545;--line:#e2dfd7}
+@media (prefers-color-scheme:dark){:root{--bg:#16161a;--card:#202027;--text:#f2f2f4;--muted:#9a9aa3;--accent:#8f82ff;--ok:#3ecf80;--bad:#ff6b6b;--line:#33333c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;min-height:100vh;display:flex;justify-content:center;padding:20px}
+main{width:100%;max-width:520px}
+h1{text-align:center;margin:8px 0 4px;font-size:1.6rem}
+h2{margin:0 0 14px;font-size:1.05rem;color:var(--muted);font-weight:600}
+.date{text-align:center;color:var(--muted);margin-bottom:18px;font-size:.9rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.q{font-size:1.25rem;line-height:1.5;margin:0 0 16px;font-weight:600}
+.ans,.topic{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:right;font:inherit;color:inherit;background:transparent;border:2px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;cursor:pointer}
+.ans:hover:not(:disabled),.topic:hover{border-color:var(--accent)}
+.ans:disabled{cursor:default}
+.ans.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+.ans.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,transparent)}
+.topic.done{opacity:.75}
+.tick{color:var(--ok);font-weight:700}
+.msg{text-align:center;font-weight:600;margin:8px 0;min-height:1.5em}
+.back{background:none;border:none;color:var(--accent);font:inherit;cursor:pointer;padding:0;margin-bottom:12px}
+.note{text-align:center;color:var(--muted);font-size:.85rem;margin-top:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>🧩 החידה היומית</h1>
+<div class="date" id="date"></div>
+<div class="card" id="card">טוען…</div>
+<div class="note" id="note"></div>
+</main>
+<script>
+// ===== הגדרות =====
+// כל נושא = שם + קישור לגיליון שפורסם לאינטרנט. אפשר להדביק קישור pubhtml כמו שהוא, הקוד ממיר אותו ל-CSV.
+// כדי להוסיף נושא, מוסיפים שורה לרשימה.
+const TOPICS = [
+  {name:"חידות אלגברה", url:"https://docs.google.com/spreadsheets/d/e/2PACX-1vTUh59GZ6ZC7hny14rdep0Q6gx2sm-Yx9kKRMGdzYb6w8t4v4vy3GEfchD1jutd1hUjapL02u_R0p4o/pubhtml?gid=0&single=true"},
+  {name:"חידות היגיון", url:"https://docs.google.com/spreadsheets/d/e/2PACX-1vTUh59GZ6ZC7hny14rdep0Q6gx2sm-Yx9kKRMGdzYb6w8t4v4vy3GEfchD1jutd1hUjapL02u_R0p4o/pubhtml?gid=1&single=true"},
+  {name:"שירים מוכרים", url:"https://docs.google.com/spreadsheets/d/e/2PACX-1vTUh59GZ6ZC7hny14rdep0Q6gx2sm-Yx9kKRMGdzYb6w8t4v4vy3GEfchD1jutd1hUjapL02u_R0p4o/pubhtml?gid=521826090&single=true"}
+];
+const HAS_HEADER = true;        // האם השורה הראשונה בכל גיליון היא כותרת
+// מבנה עמודות: שאלה | תשובה נכונה | תשובה 2 | תשובה 3 | תשובה 4
+
+function toCsvUrl(u){
+  if(/output=csv/.test(u))return u;
+  return u.replace("/pubhtml","/pub")+(u.includes("?")?"&":"?")+"output=csv";
+}
+
+// ===== עזרים =====
+function parseCSV(text){
+  const rows=[];let row=[],cell="",q=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){cell+='"';i++;} else q=false; }
+      else cell+=c;
+    }else if(c==='"') q=true;
+    else if(c===','){row.push(cell);cell="";}
+    else if(c==='\n'||c==='\r'){
+      if(c==='\r'&&text[i+1]==='\n')i++;
+      row.push(cell);cell="";rows.push(row);row=[];
+    }else cell+=c;
+  }
+  if(cell!==""||row.length){row.push(cell);rows.push(row);}
+  return rows.filter(r=>r.some(x=>x.trim()!==""));
+}
+function dayOfYear(d){
+  const start=Date.UTC(d.getFullYear(),0,0);
+  const now=Date.UTC(d.getFullYear(),d.getMonth(),d.getDate());
+  return Math.round((now-start)/86400000);
+}
+function hash(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h;}
+function seededShuffle(arr,seed){
+  const a=arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    seed=(seed*1664525+1013904223)%4294967296;
+    const j=seed%(i+1);
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+function save(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function load(k){try{return localStorage.getItem(k);}catch(e){return null;}}
+
+const today=new Date();
+const d=dayOfYear(today);
+const card=document.getElementById("card");
+const keyFor=t=>"riddle-"+today.getFullYear()+"-"+d+"-"+t;
+
+async function getTopics(){ return TOPICS.map(t=>t.name); }
+async function getRows(topic){
+  const t=TOPICS.find(x=>x.name===topic);
+  const r=await fetch(toCsvUrl(t.url),{cache:"no-store"});
+  if(!r.ok)throw new Error("rows "+r.status);
+  let rows=parseCSV(await r.text());
+  if(HAS_HEADER)rows=rows.slice(1);
+  return rows.filter(r=>r.length>=5&&r[0].trim());
+}
+
+function showTopics(topics){
+  card.innerHTML="";
+  const h=document.createElement("h2");h.textContent="בחרו נושא";card.appendChild(h);
+  topics.forEach(t=>{
+    const b=document.createElement("button");
+    const done=load(keyFor(t))!==null;
+    b.className="topic"+(done?" done":"");
+    b.innerHTML="<span></span><span class='tick'>"+(done?"✓ נענתה":"")+"</span>";
+    b.firstChild.textContent=t;
+    b.onclick=()=>showRiddle(t,topics);
+    card.appendChild(b);
+  });
+}
+
+async function showRiddle(topic,topics){
+  card.textContent="טוען…";
+  let rows;
+  try{rows=await getRows(topic);}
+  catch(e){card.textContent="לא הצלחתי לטעון את הנושא '"+topic+"'.";return;}
+  card.innerHTML="";
+  const back=document.createElement("button");back.className="back";back.textContent="→ חזרה לנושאים";
+  back.onclick=()=>showTopics(topics);card.appendChild(back);
+  if(!rows.length){card.appendChild(document.createTextNode("אין חידות בנושא הזה."));return;}
+
+  const row=rows[d%rows.length];           // השורה ה-d מודולו מספר השורות
+  const correct=row[1].trim();
+  const options=seededShuffle(row.slice(1,5).map(x=>x.trim()),d*7919+hash(topic));
+  const key=keyFor(topic);
+
+  const tag=document.createElement("h2");tag.textContent=topic;card.appendChild(tag);
+  const q=document.createElement("p");q.className="q";q.textContent=row[0].trim();card.appendChild(q);
+  const msg=document.createElement("div");msg.className="msg";
+  const buttons=options.map(opt=>{
+    const b=document.createElement("button");
+    b.className="ans";b.textContent=opt;
+    b.onclick=()=>choose(opt);
+    card.appendChild(b);return b;
+  });
+  card.appendChild(msg);
+
+  function choose(opt){
+    save(key,opt);
+    buttons.forEach(b=>{
+      b.disabled=true;
+      if(b.textContent===correct)b.classList.add("ok");
+      else if(b.textContent===opt)b.classList.add("bad");
+    });
+    msg.textContent=opt===correct?"🎉 נכון!":"❌ לא נכון. התשובה הנכונה מסומנת.";
+  }
+  const prev=load(key);
+  if(prev!==null)choose(prev);
+}
+
+(async function(){
+  document.getElementById("date").textContent=
+    today.toLocaleDateString("he-IL",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  try{
+    const topics=await getTopics();
+    if(!topics.length){card.textContent="לא נמצאו נושאים.";return;}
+    showTopics(topics);
+  }catch(e){
+    card.textContent="לא הצלחתי לטעון את הנושאים.";
+  }
+})();
+</script>
+</body>
+</html>
