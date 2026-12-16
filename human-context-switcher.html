@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>מפת חוטי מחשבה</title>
+<meta name="claude:search" content="מפת חשיבה עם חוטי מחשבה (threads): צומת מרכזי, פיצול צמתים לחוטים חדשים, שרשרת צמתים כמחסנית עם push ו-pop. שני טאבים: תצוגת מחסניות ומפת חשיבה (mindmap) מבוססת vis.js עם גרירה חופשית וזום.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#eef1f5;--sf:#fff;--tx:#18202b;--mu:#667386;--bd:#d3d9e2;--ac:#2f62d8}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#11151c;--sf:#1a2029;--tx:#e8ecf2;--mu:#8795a8;--bd:#2b3441}}
+:root[data-theme="dark"]{--bg:#11151c;--sf:#1a2029;--tx:#e8ecf2;--mu:#8795a8;--bd:#2b3441}
+*{box-sizing:border-box}html,body{height:100%;margin:0}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;display:flex;flex-direction:column}
+button,select,input{font:inherit;color:inherit}
+button{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:7px 12px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+header{display:flex;gap:8px;padding:10px 14px;align-items:center}
+.tb{flex:1;display:flex;gap:6px}.tb button{flex:1}.tb .on{background:var(--ac);color:#fff;border-color:var(--ac)}
+section{flex:1;min-height:0;display:none;padding:0 14px 14px;overflow:auto}section.on{display:block}
+#vm.on{display:flex;flex-direction:column;overflow:hidden;position:relative}
+#net{flex:1;width:100%;min-height:320px;background:var(--sf);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
+#zm{position:absolute;inset-inline-start:24px;bottom:24px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#zm button.on{background:var(--ac);color:#fff}
+.row{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+select,input[type=text]{background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:8px 10px}
+#sl{flex:1;min-width:150px}#ti{flex:1;min-width:140px;direction:auto}
+.it{display:block;width:100%;text-align:start;margin-bottom:6px;border-inline-start:6px solid var(--c);border-radius:10px}
+.it.top{background:color-mix(in srgb,var(--c) 15%,var(--sf))}
+.mu{color:var(--mu);font-size:13px}
+#ms{min-height:22px;color:var(--mu);margin-bottom:6px}
+#sh{display:none;position:fixed;inset-inline:0;bottom:0;background:var(--sf);border-top:1px solid var(--bd);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));box-shadow:0 -6px 24px #0003;z-index:5}
+#sh .hd{display:flex;gap:8px;align-items:center;margin-bottom:10px}#sh .hd div{flex:1}
+.seg button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+</style></head><body>
+<header><div class="tb"><button id="tm" class="on">🕸️ מפה</button><button id="ts">📚 מחסניות</button></div><button id="mu" aria-label="השתקה">🔊</button></header>
+<section id="vm" class="on"><div id="net" role="img" aria-label="מפת חוטי מחשבה"></div>
+<div id="zm"><button id="zi" aria-label="הגדל">＋</button><button id="zo" aria-label="הקטן">－</button><button id="zc" aria-label="התאם לתצוגה">⌖</button><button id="zg" aria-label="גרירה עם ההמשך">☝️</button><button id="zr" aria-label="סידור מחדש">↺</button></div></section>
+<section id="vs"><div class="row"><select id="sl" aria-label="חוט"></select></div>
+<div class="row"><input id="ti" type="text" placeholder="מחשבה חדשה…" autocomplete="off"><button id="pu">Push</button><button id="po">Pop</button></div>
+<div id="ms" role="status"></div><div id="ls"></div></section>
+<div id="sh"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.9/standalone/umd/vis-network.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/vis-network@9.1.9/standalone/umd/vis-network.min.js';s.onload=function(){drawMap()};document.head.appendChild(s)"></script>
+<script>
+const $=s=>document.querySelector(s),STEP=120;
+let S=null;try{S=JSON.parse(localStorage.getItem('thrmap1'))}catch(e){}
+const first=!S||!S.ths;
+if(first)S={nodes:{n1:{id:'n1',text:'המטרה המרכזית',th:'t1',ox:0,oy:0}},ths:{t1:{id:'t1',name:'ראשי',pn:null,ns:['n1'],hue:210}},act:'t1',seq:2,muted:false};
+const save=()=>{try{localStorage.setItem('thrmap1',JSON.stringify(S))}catch(e){}};
+let ac;function beep(k){if(S.muted)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();let t=ac.currentTime;(k==='pop'?[330,247]:[523,784]).forEach(f=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.1,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+.15);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.16);t+=.1})}catch(e){}}
+const uid=()=>S.seq++,kids=id=>Object.values(S.ths).filter(t=>t.pn===id);
+function addNode(th,text){const id='n'+uid();S.nodes[id]={id,text,th,ox:0,oy:0};S.ths[th].ns.push(id);beep();return id}
+function split(nid,text){const tid='t'+uid(),id='n'+uid();S.ths[tid]={id:tid,name:text.slice(0,18),pn:nid,ns:[id],hue:(S.seq*67)%360};S.nodes[id]={id,text,th:tid,ox:0,oy:0};S.act=tid;beep();return tid}
+function ms(m){$('#ms').textContent=m;clearTimeout(ms.t);ms.t=setTimeout(()=>$('#ms').textContent='',3500)}
+function pop(thId){const t=S.ths[thId],id=t.ns[t.ns.length-1];
+if(t.pn===null&&t.ns.length===1){ms('אי אפשר להוציא את המרכז');return false}
+if(kids(id).length){ms('מהצומת הזה יוצא חוט. מחקו קודם את החוט שלו');return false}
+t.ns.pop();delete S.nodes[id];beep('pop');
+if(!t.ns.length){S.act=S.nodes[t.pn].th;delete S.ths[thId]}return true}
+if(first){const a=addNode('t1','לבנות אב-טיפוס 🛠️');addNode('t1','לבדוק צלילים 🔊');const t=split(a,'שאלות עיצוב');addNode(t,'כמה צבעים צריך? 🎨');split('n1','רעיונות לעתיד ✨');S.act='t1'}
+/* initial radial layout (used until a node is dragged) */
+let A={},P={};
+function ang(t){if(A[t.id]!==undefined)return A[t.id];let a=-90;
+if(t.pn){const p=S.nodes[t.pn],pt=S.ths[p.th],sb=kids(p.id),i=sb.indexOf(t),b=ang(pt);
+a=(pt.pn===null&&pt.ns[0]===p.id)?b+(i+1)*360/(sb.length+1):b+Math.ceil((i+1)/2)*(i%2?-1:1)*55}
+return A[t.id]=a}
+function pos(id){if(P[id])return P[id];const n=S.nodes[id];if(n.fx!==undefined)return P[id]={x:n.fx,y:n.fy};
+const t=S.ths[n.th],j=t.ns.indexOf(id),prev=j>0?t.ns[j-1]:t.pn;
+if(!prev)return P[id]={x:n.ox,y:n.oy};const p=pos(prev),r=ang(t)*Math.PI/180;
+return P[id]={x:p.x+Math.cos(r)*STEP+n.ox,y:p.y+Math.sin(r)*STEP+n.oy}}
+function desc(id){const out=new Set([id]),q=[id],add=x=>{if(!out.has(x)){out.add(x);q.push(x)}},n0=S.nodes[id],t0=S.ths[n0.th];t0.ns.slice(t0.ns.indexOf(id)+1).forEach(add);while(q.length){kids(q.shift()).forEach(k=>k.ns.forEach(add))}return[...out]}
+/* vis-network */
+let net=null,nDS,eDS,G=false,lw=0;
+function visData(){A={};P={};const nodes=[],edges=[];
+Object.values(S.nodes).forEach(n=>{const t=S.ths[n.th],p=pos(n.id),root=!t.pn&&t.ns[0]===n.id,h=t.hue,act=t.id===S.act,j=t.ns.indexOf(n.id),pv=j>0?t.ns[j-1]:t.pn;
+nodes.push({id:n.id,label:n.text,x:p.x,y:p.y,shape:'box',widthConstraint:{maximum:170},margin:root?14:10,shapeProperties:{borderRadius:16},borderWidth:act?5:1.5,color:{background:`hsl(${h},55%,42%)`,border:act?`hsl(${h},85%,72%)`:`hsl(${h},55%,30%)`},font:{color:'#fff',size:root?19:15,face:'system-ui, Arial',bold:root?'700':'400'}});
+if(pv)edges.push({id:'e'+n.id,from:pv,to:n.id,width:act?4:2.5,color:{color:`hsl(${h},60%,52%)`},smooth:{type:'continuous'}})});
+return{nodes,edges}}
+function drawMap(){const el=$('#net');
+if(typeof vis==='undefined'){el.textContent='טוען את ספריית vis.js…';return}
+const d=visData();
+if(!net){nDS=new vis.DataSet(d.nodes);eDS=new vis.DataSet(d.edges);
+net=new vis.Network(el,{nodes:nDS,edges:eDS},{physics:false,interaction:{dragNodes:true,dragView:true,zoomView:true,hover:false,navigationButtons:false,keyboard:false,tooltipDelay:99999},nodes:{chosen:false},edges:{arrows:{to:false},chosen:false}});
+net.on('click',p=>{if(p.nodes.length)openSheet(p.nodes[0])});
+net.on('dragStart',p=>{if(G&&p.nodes.length)net.selectNodes(desc(p.nodes[0]))});
+net.on('dragEnd',p=>{if(!p.nodes.length)return;const ps=net.getPositions();for(const id in ps){const n=S.nodes[id];if(n){n.fx=ps[id].x;n.fy=ps[id].y}}net.unselectAll();save()});
+net.once('afterDrawing',()=>net.fit());lw=el.clientWidth;return}
+if(el.clientWidth!==lw){lw=el.clientWidth;net.setSize('100%','100%')}
+nDS.clear();eDS.clear();nDS.add(d.nodes);eDS.add(d.edges);net.redraw()}
+$('#zi').onclick=()=>net&&net.moveTo({scale:net.getScale()*1.25});
+$('#zo').onclick=()=>net&&net.moveTo({scale:net.getScale()/1.25});
+$('#zc').onclick=()=>net&&net.fit({animation:true});
+$('#zg').onclick=()=>{G=!G;$('#zg').textContent=G?'🔗':'☝️'};
+$('#zr').onclick=()=>{Object.values(S.nodes).forEach(n=>{delete n.fx;delete n.fy});drawMap();net&&net.fit({animation:true});save()};
+/* sheet */
+let sh=null;
+function openSheet(id,mode){sh={id,mode:mode||'edit'};S.act=S.nodes[id].th;drawSheet();render()}
+function btn(txt,fn,cls,p){const b=document.createElement('button');b.textContent=txt;if(cls)b.className=cls;b.onclick=fn;p.appendChild(b);return b}
+function drawSheet(){const d=$('#sh');d.textContent='';if(!sh||!S.nodes[sh.id]){sh=null;d.style.display='none';return}
+const n=S.nodes[sh.id],t=S.ths[n.th],tip=t.ns[t.ns.length-1]===n.id;d.style.display='block';
+const hd=document.createElement('div');hd.className='hd';const x=document.createElement('div');x.innerHTML='<b></b><div class="mu"></div>';
+x.querySelector('b').textContent=n.text;x.querySelector('.mu').textContent='חוט: '+t.name;hd.appendChild(x);btn('✕',()=>{sh=null;drawSheet()},'',hd);d.appendChild(hd);
+const sg=document.createElement('div');sg.className='row seg';[['edit','✏️ עריכה'],['split','🔀 פיצול לחוט'],['push','➕ הוסף בסוף החוט']].forEach(([m,l])=>btn(l,()=>{sh.mode=m;drawSheet()},sh.mode===m?'on':'',sg));d.appendChild(sg);
+const r=document.createElement('div');r.className='row';const i=document.createElement('input');i.type='text';i.style.cssText='flex:1;min-width:0;direction:auto';i.value=sh.mode==='edit'?n.text:'';i.placeholder=sh.mode==='split'?'המחשבה הראשונה בחוט החדש':'טקסט…';r.appendChild(i);
+btn('אישור',()=>{const v=i.value.trim();if(!v)return;
+if(sh.mode==='edit')n.text=v;else if(sh.mode==='split'){split(n.id,v);sh=null}else{addNode(n.th,v);sh=null}
+drawSheet();render();save()},'',r);d.appendChild(r);
+if(tip)btn('🗑️ Pop (מחיקת הצומת העליון)',()=>{pop(n.th);sh=null;drawSheet();render();save()},'',d)}
+/* stacks tab */
+function depth(t){let k=0;while(t.pn){t=S.ths[S.nodes[t.pn].th];k++}return k}
+function drawStacks(){const sl=$('#sl');sl.textContent='';
+Object.values(S.ths).sort((a,b)=>depth(a)-depth(b)).forEach(t=>{const o=document.createElement('option');o.value=t.id;o.textContent='– '.repeat(depth(t))+t.name+' ('+t.ns.length+')';if(t.id===S.act)o.selected=true;sl.appendChild(o)});
+const t=S.ths[S.act],ls=$('#ls');ls.textContent='';
+[...t.ns].reverse().forEach((id,i)=>{const n=S.nodes[id],b=document.createElement('button');b.className='it'+(i===0?' top':'');b.style.setProperty('--c',`hsl(${t.hue} 60% 52%)`);
+const x=document.createElement('div');x.textContent=n.text;
+if(kids(id).length){const m=document.createElement('div');m.className='mu';m.textContent='🔀 '+kids(id).map(k=>k.name).join(', ');x.appendChild(m)}
+b.append(x);b.onclick=()=>openSheet(id);ls.appendChild(b)})}
+function render(){$('#mu').textContent=S.muted?'🔇':'🔊';
+const mp=$('#tm').classList.contains('on');$('#vm').classList.toggle('on',mp);$('#vs').classList.toggle('on',!mp);
+if(mp)drawMap();else drawStacks();save()}
+$('#tm').onclick=()=>{$('#tm').classList.add('on');$('#ts').classList.remove('on');render()};
+$('#ts').onclick=()=>{$('#ts').classList.add('on');$('#tm').classList.remove('on');render()};
+$('#mu').onclick=()=>{S.muted=!S.muted;render()};
+$('#sl').onchange=e=>{S.act=e.target.value;render()};
+function doPush(){const v=$('#ti').value.trim();if(!v)return;addNode(S.act,v);$('#ti').value='';render()}
+$('#pu').onclick=doPush;$('#ti').onkeydown=e=>{if(e.key==='Enter')doPush()};
+$('#po').onclick=()=>{pop(S.act);render()};
+addEventListener('resize',()=>{if(net&&$('#tm').classList.contains('on')){net.setSize('100%','100%');net.redraw()}});
+render();
+</script></body></html>
