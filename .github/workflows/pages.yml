@@ -31,7 +31,7 @@ jobs:
           from html import escape
 
           ignore_dirs = {".git", ".github", "node_modules"}
-          ignore_files = {"index.html", ".nojekyll", "assets/ga-snippet.html"}
+          ignore_files = {"index.html", ".nojekyll", "ga-snippet.html"}
           files = []
 
           for root, dirs, filenames in os.walk("."):
@@ -80,8 +80,7 @@ jobs:
 
       - name: Inject Google Analytics snippet
         run: |
-          find . -name '*.html' -not -path './assets/ga-snippet.html' -exec grep -L 'G-7NLW80VYSM' {} + | xargs -r sed -i '/<head>/r assets/ga-snippet.html'
-
+          find . -name '*.html' -not -path './assets/ga-snippet.html' -exec sed -i '/<head>/r assets/ga-snippet.html' {} +
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
