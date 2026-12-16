@@ -78,9 +78,10 @@ jobs:
               out.write(html)
           EOF
 
-      - name: Inject Google Tag Manager snippet
+      - name: Inject Google Analytics snippet
         run: |
-          find . -name '*.html' -not -path './assets/ga-snippet.html' -exec grep -L 'GTM-T87ZDR2P' {} + | xargs -r sed -i '/<head>/r assets/ga-snippet.html'
+          find . -name '*.html' -not -path './assets/ga-snippet.html' -exec grep -L 'G-7NLW80VYSM' {} + | xargs -r sed -i '/<head>/r assets/ga-snippet.html'
+
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
