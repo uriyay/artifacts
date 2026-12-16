@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bug Clicker</title>
+<meta name="claude:search" content="A bug clicker idle game. Tap the big ladybug to collect bugs, and every tap sends a tiny bug scurrying off in a random direction. Buy programmers, AI agents and a new framework to produce bugs automatically. Similar to Cookie Clicker.">
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --surface-2: #ffffff;
+  --bg: #faf9f5;
+  --border: rgba(0,0,0,0.1);
+  --text-primary: #191919;
+  --text-secondary: #5e5d59;
+  --text-muted: #87867f;
+  --text-danger: #a32d2d;
+  --radius: 8px;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --surface-2: #1f1f1f;
+    --bg: #191919;
+    --border: rgba(255,255,255,0.1);
+    --text-primary: #f0eee6;
+    --text-secondary: #b0aea5;
+    --text-muted: #87867f;
+    --text-danger: #f09595;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --surface-2: #1f1f1f;
+  --bg: #191919;
+  --border: rgba(255,255,255,0.1);
+  --text-primary: #f0eee6;
+  --text-secondary: #b0aea5;
+  --text-muted: #87867f;
+  --text-danger: #f09595;
+  color-scheme: dark;
+}
+* { -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.wrap { max-width: 420px; margin: 0 auto; padding: 1rem 1.25rem 2rem; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+}
+#stage { position: relative; width: 170px; height: 170px; margin: 0 auto; }
+#bug {
+  width: 170px; height: 170px; padding: 0; margin: 0;
+  border: none; background: transparent; outline: none;
+  cursor: pointer; touch-action: manipulation; border-radius: 50%;
+}
+#bug:hover, #bug:active, #bug:focus, #bug:focus-visible {
+  background: transparent; outline: none; transform: none; box-shadow: none;
+}
+.flyer { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; pointer-events: none; z-index: 5; }
+.buy {
+  font-family: inherit; color: var(--text-primary); background: transparent;
+  border: 0.5px solid var(--border); border-radius: var(--radius);
+  padding: 8px 12px; cursor: pointer; font-size: 14px; white-space: nowrap; text-align: center;
+}
+.buy:hover { background: rgba(127,127,127,0.1); }
+.buy:active { transform: scale(0.98); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="sr-only">Bug Clicker: tap the ladybug to collect bugs and buy programmers, AI and frameworks that produce bugs for you.</h1>
+  <div style="text-align:center;padding:1rem 0;">
+    <div id="count" style="font-size:24px;font-weight:500;">Bugs: 0</div>
+    <div id="cps" style="font-size:14px;color:var(--text-secondary);margin:4px 0 24px;">0 per second</div>
+    <div id="stage">
+      <button id="bug" aria-label="Tap to collect a bug">
+        <svg viewBox="0 0 160 160" width="170" height="170" aria-hidden="true" style="pointer-events:none;">
+          <g stroke="#2C2C2A" stroke-width="5" stroke-linecap="round" fill="none">
+            <path d="M44 70 L18 56"/><path d="M42 92 L14 96"/><path d="M46 114 L22 134"/>
+            <path d="M116 70 L142 56"/><path d="M118 92 L146 96"/><path d="M114 114 L138 134"/>
+            <path d="M70 26 L58 8"/><path d="M90 26 L102 8"/>
+          </g>
+          <ellipse cx="80" cy="94" rx="42" ry="52" fill="#D85A30"/>
+          <path d="M80 44 L80 146" stroke="#2C2C2A" stroke-width="4"/>
+          <circle cx="62" cy="76" r="8" fill="#2C2C2A"/>
+          <circle cx="98" cy="76" r="8" fill="#2C2C2A"/>
+          <circle cx="60" cy="108" r="7" fill="#2C2C2A"/>
+          <circle cx="100" cy="108" r="7" fill="#2C2C2A"/>
+          <circle cx="68" cy="130" r="5" fill="#2C2C2A"/>
+          <circle cx="92" cy="130" r="5" fill="#2C2C2A"/>
+          <circle cx="80" cy="36" r="20" fill="#2C2C2A"/>
+          <circle cx="73" cy="32" r="4" fill="#ffffff"/>
+          <circle cx="87" cy="32" r="4" fill="#ffffff"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div id="error" style="min-height:20px;font-size:13px;color:var(--text-danger);text-align:center;margin:8px 0;"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 8px;">
+    <div style="font-size:13px;font-weight:500;color:var(--text-secondary);">Factory shop</div>
+    <button id="sound" class="buy" style="padding:4px 10px;font-size:13px;">Sound: on</button>
+  </div>
+  <div id="shop" style="display:flex;flex-direction:column;gap:8px;"></div>
+</div>
+<script>
+(function () {
+  var fmt = new Intl.NumberFormat('en-US');
+  var bugs = 0;
+  var cps = 0;
+  var errorEl = document.getElementById('error');
+  var countEl = document.getElementById('count');
+  var cpsEl = document.getElementById('cps');
+  var bugBtn = document.getElementById('bug');
+  var stage = document.getElementById('stage');
+  var shopEl = document.getElementById('shop');
+  var palette = ['#D85A30', '#1D9E75', '#7F77DD', '#BA7517', '#378ADD', '#D4537E'];
+  var audioCtx = null;
+  var soundOn = true;
+
+  function getCtx() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { audioCtx = new AC(); } catch (err) { return null; }
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return audioCtx;
+  }
+
+  function tone(freq, start, dur, type, vol, endFreq) {
+    if (!soundOn) return;
+    var c = getCtx();
+    if (!c) return;
+    var t = c.currentTime + start;
+    var o = c.createOscillator();
+    var g = c.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(c.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  function playClick() {
+    var f = 500 + Math.random() * 500;
+    tone(f, 0, 0.09, 'triangle', 0.18, f * 1.7);
+    tone(f * 2, 0.04, 0.06, 'sine', 0.06, f * 2.6);
+  }
+
+  function playBuy() {
+    tone(523, 0, 0.12, 'triangle', 0.2);
+    tone(659, 0.09, 0.12, 'triangle', 0.2);
+    tone(784, 0.18, 0.22, 'triangle', 0.2);
+  }
+
+  function playError() {
+    tone(150, 0, 0.18, 'sawtooth', 0.12, 90);
+  }
+
+  var items = [
+    { name: 'Programmer', desc: 'Writes bugs around the clock', base: 15, rate: 1, owned: 0 },
+    { name: 'AI assistant', desc: 'Generates bugs at scale', base: 100, rate: 5, owned: 0 },
+    { name: 'Legacy codebase', desc: 'Nobody dares touch it', base: 500, rate: 20, owned: 0 },
+    { name: 'Microservices', desc: 'Now the bugs have network latency', base: 2000, rate: 80, owned: 0 },
+    { name: 'New framework', desc: 'Rewrite everything. Again.', base: 8000, rate: 300, owned: 0 }
+  ];
+
+  function costOf(item) {
+    return Math.floor(item.base * Math.pow(1.15, item.owned));
+  }
+
+  function render() {
+    countEl.textContent = 'Bugs: ' + fmt.format(Math.floor(bugs));
+    cpsEl.textContent = fmt.format(Math.round(cps * 10) / 10) + ' per second';
+    for (var i = 0; i < items.length; i++) {
+      var row = shopEl.children[i];
+      if (!row) continue;
+      row.querySelector('.owned').textContent = 'Owned: ' + fmt.format(items[i].owned);
+      row.querySelector('.cost').textContent = fmt.format(costOf(items[i])) + ' bugs';
+    }
+  }
+
+  function buildShop() {
+    items.forEach(function (item, i) {
+      var row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border:0.5px solid var(--border);border-radius:12px;background:var(--surface-2);';
+      var info = document.createElement('div');
+      var title = document.createElement('div');
+      title.textContent = item.name;
+      title.style.cssText = 'font-size:15px;font-weight:500;';
+      var desc = document.createElement('div');
+      desc.textContent = item.desc;
+      desc.style.cssText = 'font-size:13px;color:var(--text-secondary);';
+      var owned = document.createElement('div');
+      owned.className = 'owned';
+      owned.style.cssText = 'font-size:13px;color:var(--text-muted);';
+      var rate = document.createElement('div');
+      rate.textContent = '+' + item.rate + ' per second each';
+      rate.style.cssText = 'font-size:13px;color:var(--text-muted);';
+      info.appendChild(title);
+      info.appendChild(desc);
+      info.appendChild(rate);
+      info.appendChild(owned);
+      var btn = document.createElement('button');
+      btn.className = 'buy';
+      btn.dataset.i = i;
+      var cost = document.createElement('div');
+      cost.className = 'cost';
+      btn.appendChild(cost);
+      row.appendChild(info);
+      row.appendChild(btn);
+      shopEl.appendChild(row);
+    });
+  }
+
+  function flyBug() {
+    var color = palette[Math.floor(Math.random() * palette.length)];
+    var el = document.createElement('div');
+    el.className = 'flyer';
+    el.innerHTML = '<svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true">' +
+      '<g stroke="#2C2C2A" stroke-width="1.4" stroke-linecap="round" fill="none">' +
+      '<path d="M7 11 L3 9"/><path d="M7 14 L2.5 14.5"/><path d="M7.5 17 L4 20"/>' +
+      '<path d="M17 11 L21 9"/><path d="M17 14 L21.5 14.5"/><path d="M16.5 17 L20 20"/>' +
+      '<path d="M10.5 3.5 L9 1"/><path d="M13.5 3.5 L15 1"/></g>' +
+      '<ellipse cx="12" cy="14" rx="5.5" ry="7.5" fill="' + color + '"/>' +
+      '<circle cx="12" cy="5.5" r="3" fill="#2C2C2A"/></svg>';
+    stage.appendChild(el);
+    var angle = Math.random() * Math.PI * 2;
+    var dist = 130 + Math.random() * 150;
+    var dx = Math.cos(angle) * dist;
+    var dy = Math.sin(angle) * dist;
+    var rot = angle * 180 / Math.PI + 90;
+    var from = 'translate(-50%,-50%) translate(0px,0px) rotate(' + rot + 'deg)';
+    var to = 'translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px) rotate(' + rot + 'deg)';
+    var anim = el.animate(
+      [{ transform: from, opacity: 1 }, { transform: to, opacity: 0 }],
+      { duration: 650 + Math.random() * 450, easing: 'ease-out' }
+    );
+    anim.onfinish = function () { el.remove(); };
+  }
+
+  shopEl.addEventListener('click', function (e) {
+    var btn = e.target.closest('button');
+    if (!btn) return;
+    var item = items[Number(btn.dataset.i)];
+    var price = costOf(item);
+    if (bugs < price) {
+      errorEl.textContent = 'Need ' + fmt.format(Math.ceil(price - bugs)) + ' more bugs.';
+      playError();
+      return;
+    }
+    errorEl.textContent = '';
+    playBuy();
+    bugs -= price;
+    item.owned += 1;
+    cps += item.rate;
+    render();
+  });
+
+  bugBtn.addEventListener('click', function () {
+    bugs += 1;
+    playClick();
+    flyBug();
+    render();
+  });
+
+  setInterval(function () {
+    if (cps > 0) {
+      bugs += cps / 10;
+      render();
+    }
+  }, 100);
+
+  document.getElementById('sound').addEventListener('click', function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? 'Sound: on' : 'Sound: off';
+    if (soundOn) playBuy();
+  });
+
+  buildShop();
+  render();
+})();
+</script>
+</body>
+</html>
