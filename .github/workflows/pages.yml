@@ -31,7 +31,7 @@ jobs:
           from html import escape
 
           ignore_dirs = {".git", ".github", "node_modules"}
-          ignore_files = {"index.html", ".nojekyll"}
+          ignore_files = {"index.html", ".nojekyll", "assets/ga-snippet.html"}
           files = []
 
           for root, dirs, filenames in os.walk("."):
@@ -77,6 +77,10 @@ jobs:
           with open("index.html", "w", encoding="utf-8") as out:
               out.write(html)
           EOF
+
+      - name: Inject Google Tag Manager snippet
+        run: |
+          find . -name '*.html' -not -path './assets/ga-snippet.html' -exec grep -L 'GTM-T87ZDR2P' {} + | xargs -r sed -i '/<head>/r assets/ga-snippet.html'
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
