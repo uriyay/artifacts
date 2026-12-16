@@ -31,7 +31,7 @@ jobs:
           from html import escape
 
           ignore_dirs = {".git", ".github", "node_modules"}
-          ignore_files = {"index.html", ".nojekyll", "assets/ga-snippet.html"}
+          ignore_files = {"index.html", ".nojekyll", "ga-snippet.html"}
           files = []
 
           for root, dirs, filenames in os.walk("."):
