@@ -128,6 +128,9 @@ body {
   var palette = ['#D85A30', '#1D9E75', '#7F77DD', '#BA7517', '#378ADD', '#D4537E'];
   var audioCtx = null;
   var soundOn = true;
+  var broken = false;
+  var MAX_INT = 2147483647;
+  var timer = null;
 
   function getCtx() {
     if (!audioCtx) {
@@ -174,6 +177,109 @@ body {
     tone(150, 0, 0.18, 'sawtooth', 0.12, 90);
   }
 
+  function playShatter() {
+    if (!soundOn) return;
+    var c = getCtx();
+    if (!c) return;
+    var t = c.currentTime;
+    var len = Math.floor(c.sampleRate * 0.5);
+    var buf = c.createBuffer(1, len, c.sampleRate);
+    var data = buf.getChannelData(0);
+    for (var n = 0; n < len; n++) {
+      data[n] = (Math.random() * 2 - 1) * Math.pow(1 - n / len, 3);
+    }
+    var src = c.createBufferSource();
+    src.buffer = buf;
+    var hp = c.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 2500;
+    var g = c.createGain();
+    g.gain.setValueAtTime(0.5, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+    src.connect(hp);
+    hp.connect(g);
+    g.connect(c.destination);
+    src.start(t);
+    tone(90, 0, 0.12, 'square', 0.25, 40);
+    for (var k = 0; k < 14; k++) {
+      tone(2500 + Math.random() * 4500, 0.05 + Math.random() * 0.55, 0.08 + Math.random() * 0.1, 'sine', 0.05 + Math.random() * 0.05);
+    }
+  }
+
+  function shatter() {
+    playShatter();
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var cx = w * (0.3 + Math.random() * 0.4);
+    var cy = h * (0.25 + Math.random() * 0.4);
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    svg.setAttribute('preserveAspectRatio', 'none');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:100;';
+    var maxR = Math.sqrt(w * w + h * h);
+    var radii = [0];
+    while (radii[radii.length - 1] < maxR) {
+      radii.push(radii[radii.length - 1] + 28 + Math.random() * 50);
+    }
+    var rays = 12 + Math.floor(Math.random() * 4);
+    var pts = [];
+    var lines = '';
+    for (var i = 0; i < rays; i++) {
+      var a = (i / rays) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+      var last = Math.random() < 0.35 ? 3 + Math.floor(Math.random() * 5) : radii.length - 1;
+      var p = [];
+      var d = 'M' + cx.toFixed(1) + ' ' + cy.toFixed(1);
+      for (var s = 1; s <= last && s < radii.length; s++) {
+        var aj = a + (Math.random() - 0.5) * 0.07;
+        var x = cx + Math.cos(aj) * radii[s];
+        var y = cy + Math.sin(aj) * radii[s];
+        p[s] = [x, y];
+        d += ' L' + x.toFixed(1) + ' ' + y.toFixed(1);
+      }
+      pts.push(p);
+      lines += d + ' ';
+    }
+    var rings = [2, 4, 6, 9];
+    for (var r = 0; r < rings.length; r++) {
+      var idx = rings[r];
+      for (var j = 0; j < rays; j++) {
+        var p1 = pts[j][idx];
+        var p2 = pts[(j + 1) % rays][idx];
+        if (p1 && p2 && Math.random() < 0.8) {
+          lines += 'M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1) + ' ';
+        }
+      }
+    }
+    var shards = '';
+    for (var m = 0; m < rays; m++) {
+      var q1 = pts[m][2];
+      var q2 = pts[(m + 1) % rays][2];
+      if (q1 && q2 && Math.random() < 0.5) {
+        shards += '<polygon points="' + cx.toFixed(1) + ',' + cy.toFixed(1) + ' ' + q1[0].toFixed(1) + ',' + q1[1].toFixed(1) + ' ' + q2[0].toFixed(1) + ',' + q2[1].toFixed(1) + '" fill="rgba(255,255,255,0.1)"/>';
+      }
+    }
+    svg.innerHTML = shards +
+      '<path d="' + lines + '" fill="none" stroke="rgba(0,0,0,0.45)" stroke-width="3.5" stroke-linejoin="round"/>' +
+      '<path d="' + lines + '" fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="7" fill="rgba(255,255,255,0.6)"/>';
+    document.body.appendChild(svg);
+    svg.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120 });
+    var flash = document.createElement('div');
+    flash.style.cssText = 'position:fixed;left:0;top:0;width:100%;height:100%;background:#fff;pointer-events:none;z-index:101;';
+    document.body.appendChild(flash);
+    flash.animate([{ opacity: 0.85 }, { opacity: 0 }], { duration: 350 }).onfinish = function () { flash.remove(); };
+    document.querySelector('.wrap').animate([
+      { transform: 'translate(0,0)' },
+      { transform: 'translate(-10px,6px)' },
+      { transform: 'translate(9px,-7px)' },
+      { transform: 'translate(-7px,-5px)' },
+      { transform: 'translate(6px,5px)' },
+      { transform: 'translate(0,0)' }
+    ], { duration: 420 });
+  }
+
   var items = [
     { name: 'Programmer', desc: 'Writes bugs around the clock', base: 15, rate: 1, owned: 0 },
     { name: 'AI assistant', desc: 'Generates bugs at scale', base: 100, rate: 5, owned: 0 },
@@ -188,7 +294,15 @@ body {
 
   function render() {
     countEl.textContent = 'Bugs: ' + fmt.format(Math.floor(bugs));
-    cpsEl.textContent = fmt.format(Math.round(cps * 10) / 10) + ' per second';
+    if (!broken && bugs >= MAX_INT) {
+      bugs = MAX_INT;
+      broken = true;
+      clearInterval(timer);
+      countEl.textContent = 'Bugs: ' + fmt.format(bugs);
+      errorEl.textContent = 'Integer overflow. Game over.';
+      shatter();
+    }
+    cpsEl.textContent = broken ? 'Stopped' : fmt.format(Math.round(cps * 10) / 10) + ' per second';
     for (var i = 0; i < items.length; i++) {
       var row = shopEl.children[i];
       if (!row) continue;
@@ -258,7 +372,7 @@ body {
 
   shopEl.addEventListener('click', function (e) {
     var btn = e.target.closest('button');
-    if (!btn) return;
+    if (!btn || broken) return;
     var item = items[Number(btn.dataset.i)];
     var price = costOf(item);
     if (bugs < price) {
@@ -275,13 +389,14 @@ body {
   });
 
   bugBtn.addEventListener('click', function () {
+    if (broken) return;
     bugs += 1;
     playClick();
     flyBug();
     render();
   });
 
-  setInterval(function () {
+  timer = setInterval(function () {
     if (cps > 0) {
       bugs += cps / 10;
       render();
