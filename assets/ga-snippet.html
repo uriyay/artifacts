@@ -7,3 +7,38 @@
 
   gtag('config', 'G-7NLW80VYSM');
 </script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const path = location.pathname;
+    if (path.endsWith("/index.html") || path.endsWith("/")) return;
+
+    const depth = path.split("/").filter(Boolean).length;
+    const isProjectPages =
+      location.hostname.endsWith("github.io") && depth >= 2;
+    const homeHref = isProjectPages
+      ? "/" + path.split("/").filter(Boolean)[0] + "/index.html"
+      : "/index.html";
+
+    const a = document.createElement("a");
+    a.href = homeHref;
+    a.textContent = "🏠 דף הבית";
+    a.style.cssText = [
+      "position:fixed",
+      "bottom:16px",
+      "left:16px",
+      "z-index:9999",
+      "padding:8px 14px",
+      "border-radius:999px",
+      "background:rgba(15,23,42,0.85)",
+      "color:#f1f5f9",
+      "border:1px solid rgba(148,163,184,0.3)",
+      "font-family:system-ui,sans-serif",
+      "font-size:13px",
+      "font-weight:600",
+      "text-decoration:none",
+      "backdrop-filter:blur(6px)",
+      "box-shadow:0 4px 12px rgba(0,0,0,0.25)",
+    ].join(";");
+    document.body.appendChild(a);
+  });
+</script>
