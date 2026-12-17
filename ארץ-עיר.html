@@ -95,8 +95,8 @@ const vals=a=>a.map(i=>"wd:"+i).join(" ");
 const COND={
  country:`VALUES ?cls {${vals(Q.country)}} ?item wdt:P31/wdt:P279* ?cls . FILTER NOT EXISTS {?item wdt:P576 []}`,
  city:`VALUES ?cls {${vals(Q.settlement)}} ?item wdt:P31/wdt:P279* ?cls .`,
- animal:`VALUES ?cls {${vals(Q.animal)}} ?item wdt:P31?/(wdt:P171|wdt:P279)* ?cls .`,
- plant:`VALUES ?cls {${vals(Q.plant)}} ?item wdt:P31?/(wdt:P171|wdt:P279)* ?cls .`,
+ animal:`VALUES ?cls {${vals(Q.animal)}} ?item (wdt:P171*|wdt:P31?/wdt:P279*|wdt:P279/wdt:P171*|wdt:P31/wdt:P171*) ?cls .`,
+ plant:`VALUES ?cls {${vals(Q.plant)}} ?item (wdt:P171*|wdt:P31?/wdt:P279*|wdt:P279/wdt:P171*|wdt:P31/wdt:P171*) ?cls .`,
  inanimate:`VALUES ?pos {${vals(Q.thing)}} ?item wdt:P31?/wdt:P279* ?pos .
   FILTER NOT EXISTS {?item wdt:P171 []}
   FILTER NOT EXISTS {VALUES ?neg {${vals(Q.notThing)}} ?item wdt:P31?/wdt:P279* ?neg .}`
@@ -112,10 +112,10 @@ const getJson=async(u,ms=15000)=>{const c=new AbortController(),t=setTimeout(()=
 const cache=new Map();
 
 async function sparql(parts,cat){
-  const build=h=>`SELECT ?item ?itemLabel ?itemDescription WHERE{${h}${parts.join(" UNION ")} ${COND[cat]} SERVICE wikibase:label{bd:serviceParam wikibase:language "he,en".}} LIMIT 3`;
+  const build=h=>`SELECT ?item ?itemLabel ?itemDescription WHERE{${h}{SELECT DISTINCT ?item WHERE{${parts.join(" UNION ")}}} ${COND[cat]} SERVICE wikibase:label{bd:serviceParam wikibase:language "he,en".}} LIMIT 3`;
   const run=(h)=>getJson(SPARQL+"?"+new URLSearchParams({query:build(h),format:"json"}),12000);
   try{return await run("")}
-  catch(e1){try{return await run('hint:Query hint:optimizer "None". ')}catch(e2){throw new Error(e1.message)}}
+  catch(e1){try{return await run('hint:Query hint:optimizer "None". ')}catch(e2){throw new Error(e1.message+" | "+e2.message)}}
 }
 async function check(cat,raw){
   const w=norm(raw);
