@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>ארץ עיר</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&family=Secular+One&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1d3a8a;--paper:#f3f7fb;--grid:#d3e0ec;--margin:#e0554b;--hi:#ffe14d;--ok:#1b7a47;--bad:#b3261e}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font:17px/1.5 Heebo,system-ui,sans-serif;color:var(--ink);
+background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/28px 100%,var(--paper)}
+.sheet{max-width:520px;min-height:100vh;margin:0 auto;padding:24px 18px 48px 14px;border-inline-start:2px solid var(--margin)}
+h1{font:400 56px/1 "Secular One",Heebo,sans-serif;margin:8px 0 4px}
+p{margin:0 0 16px}
+.hidden{display:none!important}
+button,select{font:inherit;color:inherit}
+.btn{background:var(--ink);color:#fff;border:0;border-radius:6px;padding:12px 22px;font-weight:700;cursor:pointer}
+.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--margin);outline-offset:2px}
+select{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:8px 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
+.letter{font:400 84px/1.05 "Secular One",Heebo,sans-serif;background:var(--hi);padding:0 22px;border-radius:6px;transform:rotate(-3deg);box-shadow:3px 3px 0 var(--ink)}
+.side{flex:1}
+.score{font:400 30px/1.1 "Secular One",Heebo,sans-serif}
+.time{font-weight:700;font-size:22px}
+.bar{height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;width:100%;background:var(--ink);transition:width 1s linear}
+.low .time{color:var(--bad)}.low .bar i{background:var(--bad)}
+.prog{font-size:14px;opacity:.8;margin-top:18px}
+.cat{font:400 52px/1.1 "Secular One",Heebo,sans-serif;margin:0 0 6px}
+#word{width:100%;font:inherit;font-size:28px;color:var(--ink);background:transparent;border:0;border-bottom:3px solid var(--ink);padding:6px 2px}
+.btns{display:flex;gap:10px;margin:16px 0 8px}
+.verdict{min-height:52px;font-weight:700;font-size:18px}
+.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
+ul{list-style:none;margin:18px 0 0;padding:0}
+li.res{display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:baseline;padding:9px 0;border-bottom:2px solid var(--grid)}
+li.res .w{font-size:21px;font-weight:700}
+li.res .why{grid-column:2/4;font-size:14px;opacity:.8}
+li.res .mark{font-size:22px;font-weight:700}
+li.ok .mark{color:var(--ok)}li.bad .mark{color:var(--bad)}
+li.res:not(.wait){cursor:pointer}
+.hint{font-size:14px;opacity:.8}
+</style>
+</head>
+<body>
+<main class="sheet">
+  <section id="start">
+    <h1>ארץ עיר</h1>
+    <p>מקבלים אות, ולכל קטגוריה יש זמן משלה. מיד אחרי שכל מילה נשלחת היא נבדקת מול Wikidata. מילה נכונה שווה 10 נקודות.</p>
+    <p><label>שניות לכל קטגוריה: <select id="secs"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label></p>
+    <button class="btn" id="go">סיבוב חדש</button>
+    <p class="hint" id="best" style="margin-top:14px"></p>
+  </section>
+
+  <section id="game" class="hidden">
+    <div class="top">
+      <div class="letter" id="letter"></div>
+      <div class="side" id="timer"><div class="score" id="score"></div><div class="time" id="time"></div><div class="bar"><i id="fill"></i></div></div>
+    </div>
+    <div id="entry">
+      <div class="prog" id="prog"></div>
+      <h2 class="cat" id="cat"></h2>
+      <input id="word" autocomplete="off" enterkeyhint="done" aria-label="התשובה">
+      <div class="btns">
+        <button class="btn" id="submit">בדוק</button>
+        <button class="btn hidden" id="nextbtn">הבא</button>
+      </div>
+      <div class="verdict" id="verdict" aria-live="polite"></div>
+    </div>
+    <div id="end" class="hidden">
+      <p class="hint">הסיבוב נגמר. מילה שנדחתה בטעות? לחיצה עליה מאשרת אותה ידנית.</p>
+      <button class="btn" id="again">סיבוב נוסף</button>
+    </div>
+    <ul id="list"></ul>
+  </section>
+</main>
+
+<script>
+const CATS=[["country","ארץ"],["city","עיר"],["animal","חי"],["plant","צומח"],["inanimate","דומם"]];
+const LETTERS="אבגדהוזחטיכלמנספצקרשת".split("");
+const API="https://www.wikidata.org/w/api.php",SPARQL="https://query.wikidata.org/sparql";
+// מילים שחסרות ב-Wikidata (בלי ניקוד ובלי ה' הידיעה)
+const OVERRIDES={country:[],city:[],animal:[],plant:[],inanimate:[]};
+// מזהי מחלקות ב-Wikidata, חלקם לא אומתו; אם מילה נדחית בטעות, מוסיפים כאן
+const Q={
+ country:["Q6256","Q3624078"],
+ settlement:["Q486972","Q515","Q3957","Q532"],
+ animal:["Q729"],
+ plant:["Q756","Q10884","Q506","Q11004","Q3314483","Q1364","Q42295"],
+ thing:["Q223557","Q488383","Q8205328","Q7946","Q83437","Q8063","Q214609","Q79529","Q39546","Q14745","Q42889","Q41176","Q11460","Q11019","Q728","Q34379"],
+ notThing:["Q5","Q618123","Q2221906","Q7239","Q17537576","Q95074","Q43229"]
+};
+const vals=a=>a.map(i=>"wd:"+i).join(" ");
+const COND={
+ country:`?item wdt:P31/wdt:P279* ?cls . VALUES ?cls {${vals(Q.country)}} FILTER NOT EXISTS {?item wdt:P576 []}`,
+ city:`?item wdt:P31/wdt:P279* ?cls . VALUES ?cls {${vals(Q.settlement)}}`,
+ animal:`?item wdt:P31?/(wdt:P171|wdt:P279)* ?cls . VALUES ?cls {${vals(Q.animal)}}`,
+ plant:`?item wdt:P31?/(wdt:P171|wdt:P279)* ?cls . VALUES ?cls {${vals(Q.plant)}}`,
+ inanimate:`?item wdt:P31?/wdt:P279* ?pos . VALUES ?pos {${vals(Q.thing)}}
+  FILTER NOT EXISTS {?item wdt:P171 []}
+  FILTER NOT EXISTS {?item wdt:P31?/wdt:P279* ?neg . VALUES ?neg {${vals(Q.notThing)}}}`
+};
+const FIN={ך:"כ",ם:"מ",ן:"נ",ף:"פ",ץ:"צ"};
+const norm=w=>String(w||"").normalize("NFC").replace(/[\u0591-\u05C7]/g,"").replace(/[\u05F3\u2019\u2018`´]/g,"'").replace(/\s+/g," ").trim();
+const first=w=>{const c=norm(w)[0]||"";return FIN[c]||c};
+const str=s=>'"'+s.replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"';
+const getJson=async u=>{const r=await fetch(u);if(!r.ok)throw new Error("HTTP "+r.status);return r.json()};
+const cache=new Map();
+
+async function check(cat,raw){
+  const w=norm(raw);
+  if(OVERRIDES[cat].includes(w))return{ok:true,reason:"מילון מקומי"};
+  const key=cat+"|"+w;if(cache.has(key))return cache.get(key);
+  const vs=[w];if(w[0]==="ה"&&w.length>3)vs.push(w.slice(1));
+  const ids=[];
+  for(const v of vs){
+    const d=await getJson(API+"?"+new URLSearchParams({action:"wbsearchentities",search:v,language:"he",uselang:"he",type:"item",limit:10,format:"json",origin:"*"}));
+    for(const m of d.search||[])if(!ids.includes(m.id))ids.push(m.id);
+  }
+  const parts=[];
+  if(ids.length)parts.push(`{VALUES ?item {${vals(ids)}}}`);
+  if(cat==="animal"||cat==="plant")parts.push(`{VALUES ?name {${vs.map(v=>str(v)+"@he").join(" ")}} ?item wdt:P1843 ?name .}`);
+  let res={ok:false,reason:"לא נמצא ב-Wikidata"};
+  if(parts.length){
+    const q=`SELECT ?item ?itemLabel ?itemDescription WHERE{${parts.join(" UNION ")} ${COND[cat]} SERVICE wikibase:label{bd:serviceParam wikibase:language "he,en".}} LIMIT 3`;
+    const d=await getJson(SPARQL+"?"+new URLSearchParams({query:q,format:"json"}));
+    const row=d.results.bindings[0];
+    if(row){const l=row.itemLabel?.value||"",de=row.itemDescription?.value||"";res={ok:true,reason:l+(de?" - "+de:"")};}
+    else res={ok:false,reason:ids.length?"אף פריט לא מתאים לקטגוריה":"לא נמצא ב-Wikidata"};
+  }
+  cache.set(key,res);return res;
+}
+
+const $=s=>document.querySelector(s);
+const show=id=>["start","game"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id));
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+let letter="",tm=null,left=0,secs=20,R=[],idx=0,phase="idle",round=0;
+
+const bestKey="eretzIrBest";
+function getBest(){try{return +localStorage.getItem(bestKey)||0}catch(e){return 0}}
+function setBest(v){try{localStorage.setItem(bestKey,v)}catch(e){}}
+function showBest(){const b=getBest();$("#best").textContent=b?"שיא: "+b+" נקודות":""}
+const score=()=>R.filter(r=>r.ok).length*10;
+
+function start(){
+  round++;letter=LETTERS[Math.floor(Math.random()*LETTERS.length)];
+  secs=+$("#secs").value;R=[];idx=0;
+  $("#letter").textContent=letter;$("#end").classList.add("hidden");
+  show("game");next();
+}
+function next(){
+  clearInterval(tm);
+  if(idx>=CATS.length){
+    phase="done";$("#entry").classList.add("hidden");$("#end").classList.remove("hidden");
+    $("#time").textContent="";$("#fill").style.width="0";
+    if(score()>getBest())setBest(score());
+    render();return;
+  }
+  phase="typing";left=secs;
+  $("#cat").textContent=CATS[idx][1];
+  $("#prog").textContent="קטגוריה "+(idx+1)+" מתוך "+CATS.length;
+  const i=$("#word");i.value="";i.disabled=false;
+  $("#entry").classList.remove("hidden");
+  $("#submit").classList.remove("hidden");$("#nextbtn").classList.add("hidden");
+  render();tick();i.focus();
+  tm=setInterval(()=>{left--;tick();if(left<=0)submit()},1000);
+}
+function tick(){
+  $("#time").textContent=Math.max(left,0)+" שניות";
+  $("#fill").style.width=Math.max(left,0)/secs*100+"%";
+  $("#timer").classList.toggle("low",left<=5);
+}
+async function submit(){
+  if(phase!=="typing")return;
+  phase="checking";clearInterval(tm);
+  const my=round,[k,l]=CATS[idx];
+  const r={k,l,w:norm($("#word").value),ok:null,reason:"בודק..."};
+  R.push(r);$("#word").disabled=true;$("#submit").classList.add("hidden");
+  await run(r);
+  if(my!==round||phase!=="checking")return;
+  phase="checked";
+  $("#nextbtn").textContent=idx===CATS.length-1?"סיום":"הבא";
+  $("#nextbtn").classList.remove("hidden");$("#nextbtn").focus();
+}
+async function run(r){
+  const my=round;r.ok=null;r.err=false;r.reason="בודק...";render();
+  if(!r.w)Object.assign(r,{ok:false,reason:"לא הוזנה מילה"});
+  else if(first(r.w)!==letter)Object.assign(r,{ok:false,reason:"לא מתחיל באות "+letter});
+  else{try{Object.assign(r,await check(r.k,r.w))}catch(e){Object.assign(r,{ok:false,err:true,reason:"שגיאת רשת ("+e.message+"). לחיצה על המילה תבדוק שוב"})}}
+  if(my===round)render();
+}
+function render(){
+  const ul=$("#list");ul.textContent="";
+  R.forEach(r=>{
+    const li=el("li","res "+(r.ok===null?"wait":r.ok?"ok":"bad"));
+    li.append(el("span","",r.l),el("span","w",r.w||"-"),el("span","mark",r.ok===null?"…":r.ok?"✓":"✗"),el("span","why",r.reason));
+    if(r.ok!==null&&r.w)li.addEventListener("click",()=>{
+      if(r.err)return run(r);
+      r.ok=!r.ok;r.reason=r.ok?"אושר ידנית":"בוטל ידנית";render();
+      if(phase==="done"&&score()>getBest())setBest(score());
+    });
+    ul.prepend(li);
+  });
+  $("#score").textContent=score()+" נק'";
+  const last=R[R.length-1],v=$("#verdict");
+  const showV=last&&R.length===idx+1&&phase!=="typing"&&phase!=="done";
+  v.textContent=showV?(last.ok===null?"בודק...":(last.ok?"✓ ":"✗ ")+last.reason):"";
+  v.className="verdict"+(showV&&last.ok!==null?(last.ok?" ok":" bad"):"");
+}
+
+$("#go").onclick=start;$("#submit").onclick=submit;
+$("#nextbtn").onclick=()=>{idx++;next()};
+$("#again").onclick=()=>{show("start");showBest()};
+$("#word").addEventListener("keydown",e=>{if(e.key==="Enter")submit()});
+showBest();
+</script>
+</body>
+</html>
