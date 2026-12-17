@@ -1,227 +1,686 @@
+```html
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
-<meta charset="utf-8">
-<title>ארץ עיר</title>
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700&family=Secular+One&display=swap" rel="stylesheet">
-<style>
-:root{--ink:#1d3a8a;--paper:#f3f7fb;--grid:#d3e0ec;--margin:#e0554b;--hi:#ffe14d;--ok:#1b7a47;--bad:#b3261e}
-*{box-sizing:border-box}
-body{margin:0;min-height:100vh;font:17px/1.5 Heebo,system-ui,sans-serif;color:var(--ink);
-background:linear-gradient(var(--grid) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/28px 100%,var(--paper)}
-.sheet{max-width:520px;min-height:100vh;margin:0 auto;padding:24px 18px 48px 14px;border-inline-start:2px solid var(--margin)}
-h1{font:400 56px/1 "Secular One",Heebo,sans-serif;margin:8px 0 4px}
-p{margin:0 0 16px}
-.hidden{display:none!important}
-button,select{font:inherit;color:inherit}
-.btn{background:var(--ink);color:#fff;border:0;border-radius:6px;padding:12px 22px;font-weight:700;cursor:pointer}
-.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--margin);outline-offset:2px}
-select{background:#fff;border:2px solid var(--ink);border-radius:6px;padding:8px 10px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px}
-.letter{font:400 84px/1.05 "Secular One",Heebo,sans-serif;background:var(--hi);padding:0 22px;border-radius:6px;transform:rotate(-3deg);box-shadow:3px 3px 0 var(--ink)}
-.side{flex:1}
-.score{font:400 30px/1.1 "Secular One",Heebo,sans-serif}
-.time{font-weight:700;font-size:22px}
-.bar{height:8px;background:var(--grid);border-radius:4px;overflow:hidden}
-.bar i{display:block;height:100%;width:100%;background:var(--ink);transition:width 1s linear}
-.low .time{color:var(--bad)}.low .bar i{background:var(--bad)}
-.prog{font-size:14px;opacity:.8;margin-top:18px}
-.cat{font:400 52px/1.1 "Secular One",Heebo,sans-serif;margin:0 0 6px}
-#word{width:100%;font:inherit;font-size:28px;color:var(--ink);background:transparent;border:0;border-bottom:3px solid var(--ink);padding:6px 2px}
-.btns{display:flex;gap:10px;margin:16px 0 8px}
-.verdict{min-height:52px;font-weight:700;font-size:18px}
-.verdict.ok{color:var(--ok)}.verdict.bad{color:var(--bad)}
-ul{list-style:none;margin:18px 0 0;padding:0}
-li.res{display:grid;grid-template-columns:52px 1fr auto;gap:2px 12px;align-items:baseline;padding:9px 0;border-bottom:2px solid var(--grid)}
-li.res .w{font-size:21px;font-weight:700}
-li.res .why{grid-column:2/4;font-size:14px;opacity:.8}
-li.res .mark{font-size:22px;font-weight:700}
-li.ok .mark{color:var(--ok)}li.bad .mark{color:var(--bad)}
-li.res:not(.wait){cursor:pointer}
-.hint{font-size:14px;opacity:.8}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ארץ עיר — מהיר</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .spinner {
+      border: 2px solid rgba(99, 102, 241, 0.2);
+      border-top-color: #6366f1;
+      border-radius: 9999px;
+      width: 16px;
+      height: 16px;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+  </style>
 </head>
-<body>
-<main class="sheet">
-  <section id="start">
-    <h1>ארץ עיר</h1>
-    <p>מקבלים אות, ולכל קטגוריה יש זמן משלה. מיד אחרי שכל מילה נשלחת היא נבדקת מול Wikidata. מילה נכונה שווה 10 נקודות.</p>
-    <p><label>שניות לכל קטגוריה: <select id="secs"><option>10</option><option>15</option><option selected>20</option><option>30</option><option>45</option><option>60</option></select></label></p>
-    <button class="btn" id="go">סיבוב חדש</button>
-    <p class="hint" id="best" style="margin-top:14px"></p>
-  </section>
+<body class="min-h-screen bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-slate-100 p-3 sm:p-6">
+  <div class="max-w-2xl mx-auto">
+    <!-- כותרת -->
+    <header class="text-center mb-6">
+      <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight bg-gradient-to-l from-indigo-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">
+        ארץ עיר
+      </h1>
+      <p class="text-slate-400 text-sm sm:text-base mt-1">
+        בדיקה מקבילית מהירה: מילון מקומי → Cache → Wikidata (סיווג דו-שלבי)
+      </p>
+    </header>
 
-  <section id="game" class="hidden">
-    <div class="top">
-      <div class="letter" id="letter"></div>
-      <div class="side" id="timer"><div class="score" id="score"></div><div class="time" id="time"></div><div class="bar"><i id="fill"></i></div></div>
-    </div>
-    <div id="entry">
-      <div class="prog" id="prog"></div>
-      <h2 class="cat" id="cat"></h2>
-      <input id="word" autocomplete="off" enterkeyhint="done" aria-label="התשובה">
-      <div class="btns">
-        <button class="btn" id="submit">בדוק</button>
-        <button class="btn hidden" id="nextbtn">הבא</button>
+    <!-- כרטיס ראשי -->
+    <main class="bg-slate-900/80 backdrop-blur border border-slate-800 rounded-3xl p-4 sm:p-6 shadow-2xl">
+      <!-- סרגל אות + ניקוד + זמן -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-6 pb-4 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-indigo-500 to-sky-500 flex items-center justify-center shadow-lg">
+            <span id="currentLetter" class="text-3xl sm:text-4xl font-extrabold text-white">א</span>
+          </div>
+          <div>
+            <div class="text-xs text-slate-400">האות לסיבוב</div>
+            <button
+              id="newLetterBtn"
+              type="button"
+              class="mt-1 px-3 py-1.5 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95"
+            >
+              הגרל אות חדשה
+            </button>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+          <div class="text-center">
+            <div class="text-xs text-slate-400">ניקוד סיבוב</div>
+            <div id="roundScore" class="text-xl font-bold text-emerald-400">0/5</div>
+          </div>
+          <div class="text-center">
+            <div class="text-xs text-slate-400">סה"כ נקודות</div>
+            <div id="totalScore" class="text-xl font-bold text-sky-400">0</div>
+          </div>
+        </div>
       </div>
-      <div class="verdict" id="verdict" aria-live="polite"></div>
-    </div>
-    <div id="end" class="hidden">
-      <p class="hint">הסיבוב נגמר. מילה שנדחתה בטעות? לחיצה עליה מאשרת אותה ידנית.</p>
-      <button class="btn" id="again">סיבוב נוסף</button>
-    </div>
-    <ul id="list"></ul>
-  </section>
-</main>
 
-<script>
-const CATS=[["country","ארץ"],["city","עיר"],["animal","חי"],["plant","צומח"],["inanimate","דומם"]];
-const LETTERS="אבגדהוזחטיכלמנספצקרשת".split("");
-const API="https://www.wikidata.org/w/api.php",SPARQL="https://query.wikidata.org/sparql";
-// מילים שחסרות ב-Wikidata (בלי ניקוד ובלי ה' הידיעה)
-const OVERRIDES={country:[],city:[],animal:[],plant:[],inanimate:[]};
-// מזהי מחלקות ב-Wikidata, חלקם לא אומתו; אם מילה נדחית בטעות, מוסיפים כאן
-const Q={
- country:["Q6256","Q3624078"],
- settlement:["Q486972","Q515","Q3957","Q532"],
- animal:["Q729"],
- plant:["Q756","Q10884","Q506","Q11004","Q3314483","Q1364","Q42295"],
- thing:["Q223557","Q488383","Q8205328","Q7946","Q83437","Q8063","Q214609","Q79529","Q39546","Q14745","Q42889","Q41176","Q11460","Q11019","Q728","Q34379"],
- notThing:["Q5","Q618123","Q2221906","Q7239","Q17537576","Q95074","Q43229"]
-};
-const vals=a=>a.map(i=>"wd:"+i).join(" ");
-const COND={
- country:`VALUES ?cls {${vals(Q.country)}} ?item wdt:P31/wdt:P279* ?cls . FILTER NOT EXISTS {?item wdt:P576 []}`,
- city:`VALUES ?cls {${vals(Q.settlement)}} ?item wdt:P31/wdt:P279* ?cls .`,
- animal:`VALUES ?cls {${vals(Q.animal)}} ?item (wdt:P171*|wdt:P31?/wdt:P279*|wdt:P279/wdt:P171*|wdt:P31/wdt:P171*) ?cls .`,
- plant:`VALUES ?cls {${vals(Q.plant)}} ?item (wdt:P171*|wdt:P31?/wdt:P279*|wdt:P279/wdt:P171*|wdt:P31/wdt:P171*) ?cls .`,
- inanimate:`VALUES ?pos {${vals(Q.thing)}} ?item wdt:P31?/wdt:P279* ?pos .
-  FILTER NOT EXISTS {?item wdt:P171 []}
-  FILTER NOT EXISTS {VALUES ?neg {${vals(Q.notThing)}} ?item wdt:P31?/wdt:P279* ?neg .}`
-};
-const FIN={ך:"כ",ם:"מ",ן:"נ",ף:"פ",ץ:"צ"};
-const norm=w=>String(w||"").normalize("NFC").replace(/[\u0591-\u05C7]/g,"").replace(/[\u05F3\u2019\u2018`´]/g,"'").replace(/\s+/g," ").trim();
-const first=w=>{const c=norm(w)[0]||"";return FIN[c]||c};
-const str=s=>'"'+s.replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"';
-const getJson=async(u,ms=15000)=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);
-  try{const r=await fetch(u,{signal:c.signal});if(!r.ok){const t=(await r.text().catch(()=>"")).replace(/\s+/g," ").slice(0,160);throw new Error("HTTP "+r.status+(t?" "+t:""))}return await r.json()}
-  catch(e){throw new Error(e.name==="AbortError"?"הבדיקה ארכה יותר מדי":e.message)}
-  finally{clearTimeout(t)}};
-const cache=new Map();
+      <!-- טופס קטגוריות -->
+      <form id="gameForm" class="space-y-3" novalidate>
+        <div id="categoriesContainer" class="space-y-3"></div>
 
-async function sparql(parts,cat){
-  const build=h=>`SELECT ?item ?itemLabel ?itemDescription WHERE{${h}{SELECT DISTINCT ?item WHERE{${parts.join(" UNION ")}}} ${COND[cat]} SERVICE wikibase:label{bd:serviceParam wikibase:language "he,en".}} LIMIT 3`;
-  const run=(h)=>getJson(SPARQL+"?"+new URLSearchParams({query:build(h),format:"json"}),12000);
-  try{return await run("")}
-  catch(e1){try{return await run('hint:Query hint:optimizer "None". ')}catch(e2){throw new Error(e1.message+" | "+e2.message)}}
-}
-async function check(cat,raw){
-  const w=norm(raw);
-  if(OVERRIDES[cat].includes(w))return{ok:true,reason:"מילון מקומי"};
-  const key=cat+"|"+w;if(cache.has(key))return cache.get(key);
-  const vs=[w];if(w[0]==="ה"&&w.length>3)vs.push(w.slice(1));
-  const ids=[];
-  for(const v of vs){
-    const d=await getJson(API+"?"+new URLSearchParams({action:"wbsearchentities",search:v,language:"he",uselang:"he",type:"item",limit:10,format:"json",origin:"*"}));
-    for(const m of d.search||[])if(!ids.includes(m.id))ids.push(m.id);
-  }
-  const parts=[];
-  if(ids.length)parts.push(`{VALUES ?item {${vals(ids)}}}`);
-  if(cat==="animal"||cat==="plant")parts.push(`{VALUES ?name {${vs.map(v=>str(v)+"@he").join(" ")}} ?item wdt:P1843 ?name .}`);
-  let res={ok:false,reason:"לא נמצא ב-Wikidata"};
-  if(parts.length){
-    const d=await sparql(parts,cat);
-    const row=d.results.bindings[0];
-    if(row){const l=row.itemLabel?.value||"",de=row.itemDescription?.value||"";res={ok:true,reason:l+(de?" - "+de:"")};}
-    else res={ok:false,reason:ids.length?"אף פריט לא מתאים לקטגוריה":"לא נמצא ב-Wikidata"};
-  }
-  cache.set(key,res);return res;
-}
+        <!-- הודעת שגיאה / מידע -->
+        <div id="statusBanner" class="hidden rounded-2xl px-4 py-2.5 text-sm border"></div>
 
-const $=s=>document.querySelector(s);
-const show=id=>["start","game"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id));
-const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
-let letter="",tm=null,left=0,secs=20,R=[],idx=0,phase="idle",round=0;
+        <!-- כפתורי פעולה -->
+        <div class="flex flex-wrap gap-2.5 pt-2">
+          <button
+            id="checkBtn"
+            type="submit"
+            class="flex-1 min-w-[140px] py-3 px-5 rounded-2xl bg-gradient-to-l from-indigo-500 to-sky-500 hover:from-indigo-400 hover:to-sky-400 font-bold text-white shadow-lg transition active:scale-[0.98] flex items-center justify-center gap-2"
+          >
+            <span>בדוק תשובות</span>
+          </button>
+          <button
+            id="clearBtn"
+            type="button"
+            class="py-3 px-4 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold transition active:scale-[0.98]"
+          >
+            נקה
+          </button>
+          <button
+            id="clearCacheBtn"
+            type="button"
+            class="py-3 px-4 rounded-2xl bg-slate-800/70 hover:bg-slate-700 text-slate-400 hover:text-slate-200 text-sm transition"
+            title="נקה Cache שמור בדפדפן"
+          >
+            נקה Cache
+          </button>
+        </div>
+      </form>
 
-const bestKey="eretzIrBest";
-function getBest(){try{return +localStorage.getItem(bestKey)||0}catch(e){return 0}}
-function setBest(v){try{localStorage.setItem(bestKey,v)}catch(e){}}
-function showBest(){const b=getBest();$("#best").textContent=b?"שיא: "+b+" נקודות":""}
-const score=()=>R.filter(r=>r.ok).length*10;
+      <!-- סיכום מהירות -->
+      <div id="timingInfo" class="hidden mt-4 text-xs text-slate-400 text-center"></div>
+    </main>
 
-function start(){
-  round++;letter=LETTERS[Math.floor(Math.random()*LETTERS.length)];
-  secs=+$("#secs").value;R=[];idx=0;
-  $("#letter").textContent=letter;$("#end").classList.add("hidden");
-  show("game");next();
-}
-function next(){
-  clearInterval(tm);
-  if(idx>=CATS.length){
-    phase="done";$("#entry").classList.add("hidden");$("#end").classList.remove("hidden");
-    $("#time").textContent="";$("#fill").style.width="0";
-    if(score()>getBest())setBest(score());
-    render();return;
-  }
-  phase="typing";left=secs;
-  $("#cat").textContent=CATS[idx][1];
-  $("#prog").textContent="קטגוריה "+(idx+1)+" מתוך "+CATS.length;
-  const i=$("#word");i.value="";i.disabled=false;
-  $("#entry").classList.remove("hidden");
-  $("#submit").classList.remove("hidden");$("#nextbtn").classList.add("hidden");
-  render();tick();i.focus();
-  tm=setInterval(()=>{left--;tick();if(left<=0)submit()},1000);
-}
-function tick(){
-  $("#time").textContent=Math.max(left,0)+" שניות";
-  $("#fill").style.width=Math.max(left,0)/secs*100+"%";
-  $("#timer").classList.toggle("low",left<=5);
-}
-async function submit(){
-  if(phase!=="typing")return;
-  phase="checking";clearInterval(tm);
-  const my=round,[k,l]=CATS[idx];
-  const r={k,l,w:norm($("#word").value),ok:null,reason:"בודק..."};
-  R.push(r);$("#word").disabled=true;$("#submit").classList.add("hidden");
-  await run(r);
-  if(my!==round||phase!=="checking")return;
-  phase="checked";
-  $("#nextbtn").textContent=idx===CATS.length-1?"סיום":"הבא";
-  $("#nextbtn").classList.remove("hidden");$("#nextbtn").focus();
-}
-async function run(r){
-  const my=round;r.ok=null;r.err=false;r.reason="בודק...";render();
-  if(!r.w)Object.assign(r,{ok:false,reason:"לא הוזנה מילה"});
-  else if(first(r.w)!==letter)Object.assign(r,{ok:false,reason:"לא מתחיל באות "+letter});
-  else{try{Object.assign(r,await check(r.k,r.w))}catch(e){Object.assign(r,{ok:false,err:true,reason:"שגיאת רשת ("+e.message+"). לחיצה על המילה תבדוק שוב"})}}
-  if(my===round)render();
-}
-function render(){
-  const ul=$("#list");ul.textContent="";
-  R.forEach(r=>{
-    const li=el("li","res "+(r.ok===null?"wait":r.ok?"ok":"bad"));
-    li.append(el("span","",r.l),el("span","w",r.w||"-"),el("span","mark",r.ok===null?"…":r.ok?"✓":"✗"),el("span","why",r.reason));
-    if(r.ok!==null&&r.w)li.addEventListener("click",()=>{
-      if(r.err)return run(r);
-      r.ok=!r.ok;r.reason=r.ok?"אושר ידנית":"בוטל ידנית";render();
-      if(phase==="done"&&score()>getBest())setBest(score());
+    <!-- הסבר קצר -->
+    <footer class="mt-5 text-center text-xs text-slate-500 leading-relaxed">
+      טיפ: מילה נדחתה בטעות? לחיצה על תגית התוצאה מאשרת או מבטלת אותה ידנית.
+    </footer>
+  </div>
+
+  <script>
+    const LETTERS = ['א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ', 'ק', 'ר', 'ש', 'ת'];
+    const FINAL_TO_REGULAR = { 'ך': 'כ', 'ם': 'מ', 'ן': 'נ', 'ף': 'פ', 'ץ': 'צ' };
+
+    const CATEGORIES = [
+      { key: 'country', label: 'ארץ', emoji: '🌍', placeholder: 'למשל: ארגנטינה' },
+      { key: 'city', label: 'עיר', emoji: '🏙️', placeholder: 'למשל: אילת' },
+      { key: 'animal', label: 'חי', emoji: '🐾', placeholder: 'למשל: ארנב' },
+      { key: 'plant', label: 'צומח', emoji: '🌿', placeholder: 'למשל: אבוקדו' },
+      { key: 'inanimate', label: 'דומם', emoji: '📦', placeholder: 'למשל: ספר' },
+    ];
+
+    // מזהי Wikidata מוכרים לסינון מהיר ללא שאילתת SPARQL איטית וללא getLabels
+    const CATEGORY_QIDS = {
+      country: new Set(['Q6256', 'Q3624078', 'Q15634554', 'Q46395', 'Q185441']),
+      city: new Set(['Q515', 'Q3957', 'Q1549591', 'Q1637706', 'Q200250', 'Q532', 'Q486972', 'Q12131640', 'Q3505887']),
+      animal: new Set(['Q729', 'Q16521', 'Q55983715', 'Q57814795', 'Q39201', 'Q7377', 'Q5113', 'Q152', 'Q1390', 'Q10811']),
+      plant: new Set(['Q756', 'Q16521', 'Q11992872', 'Q10884', 'Q506', 'Q3314483', 'Q11004', 'Q1364', 'Q42295', 'Q7365']),
+      inanimate: new Set([
+        'Q488383', 'Q223557', 'Q3361209', 'Q206615', 'Q8205328', 'Q1183543', 'Q14745',
+        'Q39546', 'Q11460', 'Q42889', 'Q41176', 'Q43088', 'Q571', 'Q7946', 'Q83437',
+        'Q8063', 'Q214609', 'Q79529', 'Q11019', 'Q728', 'Q34379'
+      ])
+    };
+
+    const CACHE_KEY = 'eretz_ir_fast_cache_v3';
+    const WIKIDATA_API = 'https://www.wikidata.org/w/api.php';
+
+    // מילון מקומי מהיר (0ms) לכל הקטגוריות והאותיות הנפוצות
+    const LOCAL_DICT = {
+      country: new Set([
+        'ארגנטינה', 'אירלנד', 'אנגליה', 'ארצות הברית', 'אוסטרליה', 'אוסטריה', 'איטליה', 'איסלנד', 'אתיופיה', 'אוקראינה', 'אזרבייג\'ן', 'אפגניסטן', 'אלבניה', 'אלג\'יריה', 'אקוודור', 'אורוגוואי', 'אסטוניה', 'איראן', 'אוגנדה', 'אנגולה', 'אנדורה',
+        'בלגיה', 'ברזיל', 'בריטניה', 'בולגריה', 'בלארוס', 'בוליביה', 'בוסניה', 'בנגלדש', 'בהוטן', 'בחריין', 'בליז', 'בנין',
+        'גרמניה', 'גאורגיה', 'ג\'מייקה', 'גאנה', 'גואטמלה', 'גיאנה', 'גינאה', 'גבון',
+        'דנמרק', 'דרום אפריקה', 'דרום קוריאה', 'דומיניקה',
+        'הודו', 'הולנד', 'הונגריה', 'הונדורס', 'האיטי',
+        'וייטנאם', 'ונצואלה', 'ונואטו', 'ותיקן',
+        'זימבבואה', 'זמביה',
+        'חוף השנהב',
+        'טורקיה', 'טאיוואן', 'טנזניה', 'טג\'יקיסטן', 'טורקמניסטן', 'טונגה', 'טוגו',
+        'ישראל', 'יוון', 'יפן', 'ירדן',
+        'כווית', 'כף ורדה',
+        'לבנון', 'לוקסמבורג', 'ליטא', 'לטביה', 'לוב', 'ליבריה', 'לאוס',
+        'מצרים', 'מקסיקו', 'מרוקו', 'מולדובה', 'מונקו', 'מונטנגרו', 'מוזמביק', 'מאלי', 'מלזיה', 'מיאנמר', 'מדגסקר', 'מלטה', 'מקדוניה',
+        'נורווגיה', 'ניו זילנד', 'ניגריה', 'ניקרגואה', 'נפאל', 'נמיביה', 'ניז\'ר',
+        'ספרד', 'סין', 'סלובקיה', 'סלובניה', 'סרביה', 'סודאן', 'סומליה', 'סוריה', 'סנגל', 'סינגפור', 'סרי לנקה',
+        'עיראק', 'ערב הסעודית', 'עומאן',
+        'פולין', 'פורטוגל', 'פינלנד', 'פרו', 'פנמה', 'פקיסטן', 'פיליפינים', 'פרגוואי', 'פיג\'י',
+        'צרפת', 'צ\'כיה', 'צ\'ילה', 'צפון קוריאה', 'צפון מקדוניה', 'צ\'אד',
+        'קנדה', 'קרואטיה', 'קולומביה', 'קובה', 'קניה', 'קטר', 'קזחסטן', 'קמבודיה', 'קמרון', 'קוסטה ריקה', 'קפריסין',
+        'רוסיה', 'רומניה', 'רואנדה',
+        'שווייץ', 'שוודיה', 'שרי לנקה',
+        'תאילנד', 'תוניסיה', 'תימן'
+      ]),
+      city: new Set([
+        'אילת', 'אשדוד', 'אשקלון', 'אור עקיבא', 'אור יהודה', 'אריאל', 'אופקים', 'אום אל פחם', 'אתונה', 'אמסטרדם', 'אוסלו', 'אוטווה', 'אטלנטה', 'אבו דאבי', 'אנקרה',
+        'באר שבע', 'בני ברק', 'בת ים', 'בית שמש', 'בית שאן', 'ברלין', 'ברצלונה', 'בוסטון', 'בנגקוק', 'בודפשט', 'בריסל', 'בייג\'ינג', 'בואנוס איירס', 'ביירות',
+        'גבעתיים', 'גבעת שמואל', 'גדרה', 'גן יבנה', 'ג\'נבה', 'ג\'קרטה', 'גלאזגו',
+        'דימונה', 'דאלית אל כרמל', 'דבלין', 'דובאי', 'דמשק', 'דנבר', 'דטרויט', 'דרזדן',
+        'הרצליה', 'הוד השרון', 'המבורג', 'הונג קונג', 'הלסינקי', 'האג', 'האנוי',
+        'וינה', 'ורשה', 'וושינגטון', 'ונציה', 'ולנסיה', 'ונקובר',
+        'זכרון יעקב', 'זאגרב', 'זלצבורג',
+        'חיפה', 'חולון', 'חדרה', 'חריש', 'חברון', 'חארקוב',
+        'טבריה', 'טירה', 'טייבה', 'טירת כרמל', 'טוקיו', 'טורונטו', 'טהרן', 'טוניס', 'טאלין',
+        'ירושלים', 'יבנה', 'יהוד', 'יקנעם', 'ירוחם', 'יפו', 'יוהנסבורג', 'יוסטון',
+        'כפר סבא', 'כפר יונה', 'כרמיאל', 'כפר קאסם', 'קהיר', 'כווית סיטי', 'קופנהגן',
+        'לוד', 'לונדון', 'ליסבון', 'ליסבון', 'לוס אנג\'לס', 'לאס וגאס', 'ליון', 'לימה', 'לרנקה',
+        'מודיעין', 'מעלה אדומים', 'מגדל העמק', 'מעלות', 'מדריד', 'מיאמי', 'מוסקבה', 'מילאנו', 'מינכן', 'מלבורן', 'מונטריאול', 'מקסיקו סיטי', 'מרסיי',
+        'נתניה', 'נהריה', 'נס ציונה', 'נצרת', 'נתיבות', 'נשר', 'ניו יורק', 'ניס', 'נאפולי', 'ניירובי',
+        'סכנין', 'סידני', 'סיאול', 'סן פרנסיסקו', 'סנט פטרסבורג', 'סופיה', 'סטוקהולם', 'סלוניקי', 'סביליה', 'סאו פאולו',
+        'עכו', 'עפולה', 'ערד', 'עזה', 'עמאן', 'עפולה',
+        'פתח תקווה', 'פרדס חנה', 'פריז', 'פראג', 'פירנצה', 'פילדלפיה', 'פורטו', 'פנמה סיטי',
+        'צפת', 'ציריך', 'צור', 'צידון',
+        'קריית אתא', 'קריית ביאליק', 'קריית גת', 'קריית מוצקין', 'קריית אונו', 'קריית שמונה', 'קריית ים', 'קצרין', 'קלנסווה', 'קהיר', 'קייב', 'קרקוב', 'קופנהגן', 'קנברה',
+        'ראשון לציון', 'רחובות', 'רמת גן', 'רמת השרון', 'רעננה', 'רמלה', 'ראש העין', 'רהט', 'רכסים', 'רומא', 'ריו דה ז\'ניירו', 'ריגה', 'רוטרדם',
+        'שדרות', 'שפרעם', 'שיקגו', 'שנגחאי', 'שטוקהולם', 'שטרסבורג',
+        'תל אביב', 'תל אביב יפו', 'טוקיו'
+      ]),
+      animal: new Set([
+        'אריה', 'ארנב', 'ארנבת', 'אייל', 'איילה', 'אוגר', 'אלפקה', 'אנפה', 'אווז', 'אלבטרוס', 'אנקה', 'אמבה', 'איגואנה', 'אנקונדה',
+        'ברבור', 'ברדלס', 'בבון', 'ביזון', 'בונה', 'בז', 'ברחש', 'בקר',
+        'גמל', 'ג\'ירפה', 'גורילה', 'גירית', 'גחלילית', 'גוזל', 'געגוע',
+        'דוב', 'דולפין', 'דורבן', 'דרור', 'דג', 'דבורה', 'דיונון', 'דינגו',
+        'היפופוטם', 'היפוקמפוס',
+        'וולבי', 'וומבט',
+        'זאב', 'זברה', 'זיקית', 'זבוב', 'זרזיר',
+        'חתול', 'חמור', 'חזיר', 'חיפושית', 'חלזון', 'חרדון', 'חולדה', 'חמוס', 'חסידה', 'חפרפרת', 'חתלתול',
+        'טווס', 'טיגריס', 'טלה', 'טריטון', 'טרמיט', 'טוקן',
+        'יען', 'ינשוף', 'יונה', 'יתוש', 'יעל', 'יחמור', 'יגואר', 'יק',
+        'כלב', 'כבש', 'כבשה', 'כריש', 'כוח', 'כרוכיה', 'כינה',
+        'לביאה', 'למה', 'לטאה', 'לוויתן', 'למור', 'לברדור', 'לייגר',
+        'מדוזה', 'ממותה', 'מכרסם', 'מרמיטה', 'מוס', 'מנטיס', 'מגפאי',
+        'נמר', 'נשר', 'נחש', 'נמלה', 'נמיית', 'נמייה', 'נוטריה', 'ניבתן',
+        'סוס', 'סוסון ים', 'סנאי', 'סרטן', 'סיס', 'סנונית', 'ספוג', 'סלמנדרה', 'סלוקי',
+        'עז', 'עכבר', 'עטלף', 'עקרב', 'עכביש', 'עורב', 'עגלה', 'עיט', 'עגור', 'עגל', 'עופר',
+        'פיל', 'פרה', 'פרפר', 'פינגווין', 'פנדה', 'פומה', 'פשפש', 'פרעוש', 'פנינית', 'פוחלץ', 'פנתר', 'פרוטאה', 'פורל',
+        'צב', 'צבי', 'צבוע', 'צפרדע', 'ציפור', 'צלופח', 'צרעה', 'צ\'יטה', 'צינצ\'ילה',
+        'קוף', 'קנגורו', 'קיפוד', 'קרנף', 'קרפיון', 'קואלה', 'קיווי', 'קרציה', 'קוקייה',
+        'ראם', 'רוטוויילר', 'רחם', 'רכיכה', 'רקון',
+        'שועל', 'שפן', 'שממית', 'שפירית', 'שלדג', 'שקנאי', 'שימפנזה', 'שבלול',
+        'תנין', 'תרנגול', 'תרנגולת', 'תוכי', 'תן', 'תמנון', 'תיש', 'תולעת', 'תנשמת'
+      ]),
+      plant: new Set([
+        'אבוקדו', 'אגס', 'אבטיח', 'אפרסק', 'אננס', 'אדממה', 'אשכולית', 'אפונה', 'אורז', 'אורן', 'אלוורה', 'אספרגוס', 'ארז', 'אגוז', 'אוכמניה', 'אלה', 'אלון', 'ארטישוק', 'אטרוג',
+        'בננה', 'בצל', 'בטטה', 'ברוקולי', 'במבוק', 'במיה', 'בוטן', 'בזיל', 'ברוש', 'ביצנית',
+        'גזר', 'גויאבה', 'גפן', 'גרגר', 'ג\'ינג\'ר', 'גת', 'גומא', 'גזע',
+        'דלעת', 'דובדבן', 'דקל', 'דרדר', 'דוחן', 'דליה',
+        'הדס', 'היביסקוס', 'הרנוג',
+        'ורד', 'ויולט', 'וניל', 'ולריאן',
+        'זית', 'זנגביל', 'זעתר', 'זעפרן',
+        'חסה', 'חציל', 'חיטה', 'חמנייה', 'חרצית', 'חרוב', 'חמוציות', 'חלמית', 'חבוש', 'חזרת',
+        'טרגון', 'טבק', 'טוליפ',
+        'יסמין', 'יקינתון', 'יערה', 'ירק',
+        'כרוב', 'כרובית', 'כוסברה', 'כלנית', 'כרכום', 'כותנה', 'כמונת', 'כמון', 'כוסמת', 'כרפס',
+        'לימון', 'לפת', 'ליצ\'י', 'לוטוס', 'לבנדר', 'לוף', 'לילך', 'לענה',
+        'מלפפון', 'מנגו', 'מלון', 'משמש', 'מנטה', 'מרווה', 'מנגולד', 'מנדרינה', 'מרגנית', 'מימוזה',
+        'נענע', 'נרקיס', 'נקטרינה', 'נבטים', 'נימפאה', 'נורית',
+        'סלק', 'סלרי', 'סחלב', 'סביון', 'סויה', 'סברס', 'סומסום', 'סיגל', 'סרפד', 'סמבוק',
+        'עגבנייה', 'עגבניה', 'ענבים', 'ערמון', 'עדשים', 'ערבה', 'עירית', 'עשבי תיבול', 'עוזרר',
+        'פלפל', 'פטרוזיליה', 'פפאיה', 'פסיפלורה', 'פומלה', 'פטל', 'פרג', 'פיסטוק', 'פול', 'פטריה', 'פטרייה', 'פיקוס',
+        'צנון', 'צנונית', 'צלף', 'צבר', 'צפצפה', 'ציפורן', 'צבעוני',
+        'קישוא', 'קיווי', 'קלמנטינה', 'קפה', 'קקאו', 'קנה סוכר', 'קמומיל', 'קקטוס', 'קינמון', 'קיפודן', 'קטנית',
+        'רימון', 'רוקט', 'רוזמרין', 'רקפת', 'רותם', 'ריחן', 'רבול',
+        'שזיף', 'שום', 'שמיר', 'שיבולת שועל', 'שקד', 'שסק', 'שעועית', 'שומר', 'שומשום', 'שרך', 'שושנה',
+        'תפוח', 'תפוז', 'תות', 'תמר', 'תאנה', 'תרד', 'תלתן', 'תורמוס', 'תפוח אדמה'
+      ]),
+      inanimate: new Set([
+        'ארון', 'אבן', 'אודם', 'אופניים', 'אוטובוס', 'אוטו', 'אוהל', 'ארנק', 'אטב', 'אולר', 'אגרטל', 'אסלה', 'אוזניות', 'אמבטיה', 'אקווריום', 'ארובה', 'ארגז', 'אלבום',
+        'בית', 'בקבוק', 'בגד', 'בלון', 'ברז', 'ברזל', 'ביצה', 'בובה', 'בושם', 'ברג', 'בורג', 'במה', 'בנק', 'בניין', 'בצק',
+        'גרב', 'גרביים', 'גביע', 'גלגל', 'גשר', 'גיטרה', 'ג\'ינס', 'גומי', 'גומייה', 'גפרור', 'גרזן', 'גלידה', 'גדר',
+        'דלת', 'דלי', 'דף', 'דגל', 'דיסק', 'דבר', 'דבק', 'דרגש', 'דלפק', 'דלי',
+        'הגה', 'המנון', 'הר',
+        'וילון', 'וו', 'וספה', 'ואזה',
+        'זכוכית', 'זר', 'זיקוק', 'ז\'קט', 'זירה',
+        'חלון', 'חולצה', 'חבל', 'חגורה', 'חבית', 'חליל', 'חרב', 'חכה', 'חצוצרה', 'חצובה', 'חותמת', 'חוברת',
+        'טלפון', 'טלוויזיה', 'טבעת', 'טוסטר', 'טנק', 'טיסה', 'טוש', 'טייפ', 'טבלט', 'טאבלט', 'טיל', 'טלית',
+        'יומן', 'ירח', 'יריעה', 'יהלום', 'ידית', 'יacht', 'יאכטה',
+        'כיסא', 'כדור', 'כוס', 'כפית', 'כף', 'כובע', 'כפתור', 'כרית', 'כביש', 'כיור', 'כבל', 'כנף', 'כתר', 'כינור', 'כלי',
+        'לבנה', 'לחם', 'לוח', 'לפיד', 'לגו', 'לוויין', 'לול',
+        'מפתח', 'מחשב', 'מנורה', 'מגבת', 'מטרייה', 'מטריה', 'מזלג', 'מראה', 'מיטה', 'מזגן', 'מקרר', 'מכונית', 'מטוס', 'מגהץ', 'מחברת', 'מספריים', 'מצלמה', 'מברשת', 'מברג', 'מדרגה', 'מזוודה', 'מילון', 'מעיל', 'מכנס', 'מכנסיים', 'משקפיים', 'משקפת', 'מאוורר', 'מסרק', 'מנעול',
+        'נר', 'נעל', 'נעליים', 'נייר', 'נורת', 'נורה', 'נשק', 'נייד', 'נדנדה', 'נבל',
+        'ספר', 'סיר', 'סכין', 'ספה', 'סולם', 'ספינה', 'סבון', 'סל', 'סלע', 'ספסל', 'סיכה', 'סטופר', 'סירנה', 'סקייטבורד', 'סמארטפון', 'ספל',
+        'עיפרון', 'עט', 'עגלה', 'עוגה', 'עיתון', 'עדשה', 'עכבר מחשב', 'עמוד', 'ערסל', 'עציץ', 'עריסה',
+        'פח', 'פטיש', 'פסנתר', 'פנס', 'פאזל', 'פריט', 'פלאפון', 'פמוט', 'פוסטר', 'פנקס', 'פיג\'מה', 'פרסה',
+        'צלחת', 'צעיף', 'צינור', 'צמיד', 'צנצנת', 'צלצול', 'ציור', 'צמיג', 'מצנח',
+        'קערה', 'קופסה', 'קיר', 'קשת', 'קסדה', 'קלמר', 'קרש', 'קומקום', 'קולב', 'קיטבג', 'קלף', 'קרון',
+        'רכב', 'רכבת', 'רמקול', 'רדיו', 'רהיט', 'רשת', 'רצפה', 'ריצ\'רץ\'', 'רובה', 'רובוט', 'רעשן',
+        'שולחן', 'שעון', 'שמיכה', 'שקית', 'שטיח', 'שלטר', 'שלט', 'שמלה', 'שרוך', 'שופר', 'שרשרת', 'שריון', 'שופל',
+        'תיק', 'תנור', 'תמונה', 'תוף', 'תרמיל', 'תליון', 'תחתונים', 'תרמוס', 'תקליט', 'תקע', 'תמרור', 'תאורה'
+      ])
+    };
+
+    let currentLetter = 'א';
+    let totalScore = 0;
+    let lastResults = {};
+
+    function loadCache() {
+      try {
+        return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}');
+      } catch {
+        return {};
+      }
+    }
+
+    function saveCache(cache) {
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify(cache));
+      } catch {
+        // מתעלמים משגיאת מכסה ב-localStorage
+      }
+    }
+
+    // נרמול כולל הסרת ניקוד וגרשיים מיוחדים
+    function normalizeWord(word) {
+      return String(word || '')
+        .normalize('NFC')
+        .replace(/[\u0591-\u05C7]/g, '')
+        .replace(/[\u05F3\u2019\u2018`´]/g, "'")
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function normalizeFirstLetter(word) {
+      const clean = normalizeWord(word);
+      if (!clean) return '';
+      const ch = clean[0];
+      return FINAL_TO_REGULAR[ch] || ch;
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 4500) {
+      const controller = new AbortController();
+      const id = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return await res.json();
+      } finally {
+        clearTimeout(id);
+      }
+    }
+
+    function extractIdsFromClaims(claims, prop) {
+      const out = [];
+      for (const st of (claims?.[prop] || [])) {
+        const id = st?.mainsnak?.datavalue?.value?.id;
+        if (id) out.push(id);
+      }
+      return out;
+    }
+
+    // שלב 1: מזהים שאינם מתאימים כלל למשחק ארץ-עיר (רעשים)
+    const NOISE_QIDS = new Set([
+      'Q5',        // אדם (human)
+      'Q4167410',  // דף פירושונים
+      'Q11424',    // סרט
+      'Q13442814', // מאמר אקדמי
+      'Q577',      // שנה
+      'Q186081',   // מרווח זמן
+      'Q101352',   // שם משפחה
+      'Q202444',   // שם פרטי
+      'Q4830453',  // עסק
+      'Q43229'     // ארגון
+    ]);
+
+    function hasWord(textBlob, words) {
+      return words.some((w) => textBlob.includes(w));
+    }
+
+    function hasAnyId(typeIds, set) {
+      return [...typeIds].some((id) => set.has(id));
+    }
+
+    // שלב 2: סיווג דו-שלבי (סינון רעשים -> סיווג לפי טקסון/מקום/דומם)
+    function classifyEntityTwoStep(textBlob, typeIds, hasParentTaxon) {
+      // שלב 1: סינון רעשים
+      if (hasAnyId(typeIds, NOISE_QIDS)) {
+        return { category: 'noise', reason: 'רעש (אדם/יצירה/תאריך/ארגון)' };
+      }
+      if (hasWord(textBlob, ['דף פירושונים', 'שם משפחה', 'שם פרטי', 'שנה בלוח', 'disambiguation', 'human', 'singer', 'actor', 'politician'])) {
+        return { category: 'noise', reason: 'רעש (אדם/שם/פירושונים)' };
+      }
+
+      // שלב 2א: ארץ / עיר
+      if (hasAnyId(typeIds, CATEGORY_QIDS.country) || hasWord(textBlob, ['מדינה', 'ארץ', 'country', 'sovereign state', 'republic'])) {
+        return { category: 'country', reason: 'מדינה/ארץ' };
+      }
+      if (hasAnyId(typeIds, CATEGORY_QIDS.city) || hasWord(textBlob, ['עיר', 'עיירה', 'יישוב', 'מועצה', 'city', 'town', 'municipality'])) {
+        return { category: 'city', reason: 'עיר/יישוב' };
+      }
+
+      // שלב 2ב: אורגניזם חי (P171 או טקסון Q16521) -> חי או צומח
+      const isTaxon = hasParentTaxon || typeIds.has('Q16521') || typeIds.has('Q55983715');
+      const plantHint = hasAnyId(typeIds, new Set(['Q756', 'Q11992872', 'Q10884', 'Q506', 'Q3314483', 'Q11004', 'Q1364', 'Q42295'])) ||
+        hasWord(textBlob, ['צמח', 'עץ', 'פרח', 'ירק', 'פרי', 'שיח', 'עשב', 'פטרייה', 'סויה', 'אדממה', 'plant', 'tree', 'flower', 'fruit', 'vegetable', 'legume', 'soybean', 'edamame']);
+      const animalHint = hasAnyId(typeIds, new Set(['Q729', 'Q57814795', 'Q39201', 'Q7377', 'Q5113', 'Q152', 'Q1390', 'Q10811'])) ||
+        hasWord(textBlob, ['יונק', 'עוף', 'ציפור', 'דג', 'זוחל', 'דו-חיים', 'חרק', 'בעל חיים', 'חיית מחמד', 'ארנב', 'ארנבת', 'animal', 'mammal', 'bird', 'fish', 'insect', 'rabbit', 'hare']);
+
+      if (plantHint && !animalHint) {
+        return { category: 'plant', reason: isTaxon ? 'טקסון צמחי' : 'צמח/פרי/ירק' };
+      }
+      if (animalHint && !plantHint) {
+        return { category: 'animal', reason: isTaxon ? 'טקסון של בעל חיים' : 'בעל חיים' };
+      }
+
+      // שלב 2ג: דומם = כל ישות לא-רעש, לא-מקום, לא-חי ולא-צומח
+      if (!isTaxon) {
+        return { category: 'inanimate', reason: 'ישות דוממת (לא חי/צומח/מקום/אדם)' };
+      }
+
+      return { category: 'unknown', reason: 'לא סווג בבירור' };
+    }
+
+    function checkTextByCategory(categoryKey, textBlob, typeIds, hasParentTaxon = false) {
+      const classified = classifyEntityTwoStep(textBlob, typeIds, hasParentTaxon);
+      return classified.category === categoryKey;
+    }
+
+    async function validateWithWikidata(categoryKey, word) {
+      const variants = [word];
+      if (word.startsWith('ה') && word.length > 3) {
+        variants.push(word.slice(1));
+      }
+
+      const matches = [];
+      const seen = new Set();
+
+      const searchResponses = await Promise.all(
+        variants.map((v) => {
+          const url = new URL(WIKIDATA_API);
+          url.searchParams.set('action', 'wbsearchentities');
+          url.searchParams.set('search', v);
+          url.searchParams.set('language', 'he');
+          url.searchParams.set('uselang', 'he');
+          url.searchParams.set('type', 'item');
+          url.searchParams.set('limit', '8');
+          url.searchParams.set('origin', '*');
+          url.searchParams.set('format', 'json');
+          return fetchWithTimeout(url.toString(), 4500);
+        })
+      );
+
+      for (const data of searchResponses) {
+        for (const m of (data?.search || [])) {
+          if (!seen.has(m.id)) {
+            seen.add(m.id);
+            matches.push(m);
+          }
+        }
+      }
+
+      if (matches.length === 0) {
+        return { ok: false, source: 'wikidata', reason: 'לא נמצא ב-Wikidata' };
+      }
+
+      // קריאה אחת מקובצת ל-wbgetentities עבור כל המועמדים (כולל בדיקת P171 לטקסון אב)
+      const qids = matches.slice(0, 12).map((m) => m.id).join('|');
+      const entUrl = new URL(WIKIDATA_API);
+      entUrl.searchParams.set('action', 'wbgetentities');
+      entUrl.searchParams.set('ids', qids);
+      entUrl.searchParams.set('props', 'labels|descriptions|claims');
+      entUrl.searchParams.set('languages', 'he|en');
+      entUrl.searchParams.set('origin', '*');
+      entUrl.searchParams.set('format', 'json');
+
+      const entData = await fetchWithTimeout(entUrl.toString(), 4500);
+      const entities = entData?.entities || {};
+
+      for (const m of matches.slice(0, 12)) {
+        const e = entities[m.id];
+        if (!e) continue;
+        const p31 = extractIdsFromClaims(e.claims, 'P31');
+        const p279 = extractIdsFromClaims(e.claims, 'P279');
+        const hasParentTaxon = (e.claims?.P171 || []).length > 0;
+        const typeIds = new Set([...p31, ...p279]);
+        const label = e.labels?.he?.value || e.labels?.en?.value || m.label || '';
+        const desc = e.descriptions?.he?.value || e.descriptions?.en?.value || m.description || '';
+        const blob = `${e.labels?.he?.value || ''} ${e.labels?.en?.value || ''} ${e.descriptions?.he?.value || ''} ${e.descriptions?.en?.value || ''}`.toLowerCase();
+
+        if (checkTextByCategory(categoryKey, blob, typeIds, hasParentTaxon)) {
+          return {
+            ok: true,
+            source: 'wikidata',
+            reason: `${m.id} — ${desc || label}`
+          };
+        }
+      }
+
+      const first = matches[0];
+      return {
+        ok: false,
+        source: 'wikidata',
+        reason: first.description ? `${first.id} — ${first.description}` : 'לא תאם לקטגוריה'
+      };
+    }
+
+    async function validateAnswer(categoryKey, rawWord, letter) {
+      const word = normalizeWord(rawWord);
+      if (!word) {
+        return { ok: false, source: 'rule', reason: 'לא הוזנה מילה' };
+      }
+
+      if (normalizeFirstLetter(word) !== letter) {
+        return { ok: false, source: 'rule', reason: `חייב להתחיל באות ${letter}` };
+      }
+
+      // 1. מילון מקומי מהיר (0ms)
+      if (LOCAL_DICT[categoryKey]?.has(word)) {
+        return { ok: true, source: 'dict', reason: 'מוכר מהמילון המקומי' };
+      }
+
+      // 2. Cache ב-localStorage (0ms)
+      const cache = loadCache();
+      const cacheKey = `${categoryKey}:${word}`;
+      if (cache[cacheKey]) {
+        return { ...cache[cacheKey], source: 'cache' };
+      }
+
+      // 3. Wikidata מהיר ומקבילי
+      try {
+        const result = await validateWithWikidata(categoryKey, word);
+        cache[cacheKey] = result;
+        saveCache(cache);
+        return result;
+      } catch (err) {
+        return {
+          ok: false,
+          source: 'timeout',
+          reason: err.name === 'AbortError' ? 'השאילתה חרגה מזמן ההמתנה (4.5s)' : `שגיאת רשת: ${err.message}`
+        };
+      }
+    }
+
+    function updateScoresDisplay() {
+      const roundPoints = Object.values(lastResults).filter((r) => r && r.ok).length;
+      document.getElementById('roundScore').textContent = `${roundPoints}/5`;
+      document.getElementById('totalScore').textContent = String(totalScore);
+    }
+
+    function renderCategories() {
+      const container = document.getElementById('categoriesContainer');
+      container.innerHTML = CATEGORIES.map((cat) => `
+        <div class="rounded-2xl bg-slate-950/60 border border-slate-800 p-3 sm:p-3.5 transition focus-within:border-indigo-500/70">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="input-${cat.key}" class="font-bold text-slate-200 flex items-center gap-2 text-sm sm:text-base">
+              <span>${cat.emoji}</span>
+              <span>${cat.label}</span>
+            </label>
+            <button
+              id="badge-${cat.key}"
+              type="button"
+              title="לחץ לאישור או ביטול ידני"
+              class="text-xs px-2.5 py-0.5 rounded-full hidden cursor-pointer transition active:scale-95"
+            ></button>
+          </div>
+          <input
+            id="input-${cat.key}"
+            data-cat="${cat.key}"
+            type="text"
+            placeholder="${cat.placeholder}"
+            autocomplete="off"
+            class="w-full rounded-xl bg-slate-900 border border-slate-700/80 px-3.5 py-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 text-base"
+          />
+          <div id="reason-${cat.key}" class="mt-1.5 text-xs text-slate-400 hidden"></div>
+        </div>
+      `).join('');
+
+      for (const cat of CATEGORIES) {
+        const badge = document.getElementById(`badge-${cat.key}`);
+        badge.addEventListener('click', () => {
+          const cur = lastResults[cat.key];
+          if (!cur || cur.source === 'loading') return;
+          const prevOk = cur.ok;
+          cur.ok = !cur.ok;
+          cur.source = 'manual';
+          cur.reason = cur.ok ? 'אושר ידנית' : 'בוטל ידנית';
+          totalScore += cur.ok && !prevOk ? 1 : !cur.ok && prevOk ? -1 : 0;
+          setBadge(cat.key, cur.ok ? 'ok' : 'bad', cur.ok ? 'נכון ✓' : 'לא נכון ✗');
+          const reasonEl = document.getElementById(`reason-${cat.key}`);
+          reasonEl.textContent = `[ידני] ${cur.reason}`;
+          reasonEl.classList.remove('hidden');
+          updateScoresDisplay();
+        });
+      }
+    }
+
+    function setBadge(key, state, text) {
+      const badge = document.getElementById(`badge-${key}`);
+      badge.classList.remove('hidden', 'bg-emerald-500/20', 'text-emerald-300', 'bg-rose-500/20', 'text-rose-300', 'bg-indigo-500/20', 'text-indigo-300');
+      if (state === 'loading') {
+        badge.classList.add('bg-indigo-500/20', 'text-indigo-300');
+        badge.innerHTML = '<span class="spinner align-middle ml-1"></span> בודק...';
+      } else if (state === 'ok') {
+        badge.classList.add('bg-emerald-500/20', 'text-emerald-300');
+        badge.textContent = text || 'נכון ✓';
+      } else if (state === 'bad') {
+        badge.classList.add('bg-rose-500/20', 'text-rose-300');
+        badge.textContent = text || 'לא נכון ✗';
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function showStatus(message, type = 'info') {
+      const el = document.getElementById('statusBanner');
+      el.classList.remove('hidden', 'border-amber-500/40', 'bg-amber-500/10', 'text-amber-200', 'border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200');
+      if (type === 'warn') {
+        el.classList.add('border-amber-500/40', 'bg-amber-500/10', 'text-amber-200');
+      } else {
+        el.classList.add('border-emerald-500/40', 'bg-emerald-500/10', 'text-emerald-200');
+      }
+      el.textContent = message;
+    }
+
+    function resetRoundUI() {
+      lastResults = {};
+      for (const cat of CATEGORIES) {
+        const input = document.getElementById(`input-${cat.key}`);
+        if (input) input.value = '';
+        setBadge(cat.key, 'hide');
+        const reason = document.getElementById(`reason-${cat.key}`);
+        reason.classList.add('hidden');
+        reason.textContent = '';
+      }
+      document.getElementById('roundScore').textContent = '0/5';
+      document.getElementById('timingInfo').classList.add('hidden');
+      document.getElementById('statusBanner').classList.add('hidden');
+    }
+
+    function pickNewLetter() {
+      const others = LETTERS.filter((l) => l !== currentLetter);
+      currentLetter = others[Math.floor(Math.random() * others.length)];
+      document.getElementById('currentLetter').textContent = currentLetter;
+      resetRoundUI();
+    }
+
+    document.getElementById('newLetterBtn').addEventListener('click', pickNewLetter);
+    document.getElementById('clearBtn').addEventListener('click', resetRoundUI);
+
+    document.getElementById('clearCacheBtn').addEventListener('click', () => {
+      localStorage.removeItem(CACHE_KEY);
+      showStatus('ה-Cache המקומי בדפדפן נוקה בהצלחה.', 'warn');
     });
-    ul.prepend(li);
-  });
-  $("#score").textContent=score()+" נק'";
-  const last=R[R.length-1],v=$("#verdict");
-  const showV=last&&R.length===idx+1&&phase!=="typing"&&phase!=="done";
-  v.textContent=showV?(last.ok===null?"בודק...":(last.ok?"✓ ":"✗ ")+last.reason):"";
-  v.className="verdict"+(showV&&last.ok!==null?(last.ok?" ok":" bad"):"");
-}
 
-$("#go").onclick=start;$("#submit").onclick=submit;
-$("#nextbtn").onclick=()=>{idx++;next()};
-$("#again").onclick=()=>{show("start");showBest()};
-$("#word").addEventListener("keydown",e=>{if(e.key==="Enter")submit()});
-showBest();
-</script>
+    document.getElementById('gameForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const checkBtn = document.getElementById('checkBtn');
+      checkBtn.disabled = true;
+      checkBtn.classList.add('opacity-70');
+      document.getElementById('statusBanner').classList.add('hidden');
+
+      const startedAt = performance.now();
+      lastResults = {};
+
+      // הצגת מצב טעינה במקביל לכל הקטגוריות
+      for (const cat of CATEGORIES) {
+        lastResults[cat.key] = { source: 'loading', ok: false };
+        setBadge(cat.key, 'loading');
+      }
+
+      // בדיקת כל 5 הקטגוריות במקביל!
+      const results = await Promise.all(
+        CATEGORIES.map(async (cat) => {
+          const val = document.getElementById(`input-${cat.key}`).value;
+          const res = await validateAnswer(cat.key, val, currentLetter);
+          return { key: cat.key, res };
+        })
+      );
+
+      let score = 0;
+      const sourceLabels = {
+        dict: 'מילון',
+        cache: 'Cache',
+        wikidata: 'Wikidata',
+        rule: 'כלל',
+        timeout: 'רשת',
+        manual: 'ידני'
+      };
+
+      for (const { key, res } of results) {
+        lastResults[key] = res;
+        const reasonEl = document.getElementById(`reason-${key}`);
+        if (res.ok) {
+          score += 1;
+          setBadge(key, 'ok', 'נכון ✓');
+        } else {
+          setBadge(key, 'bad', 'לא נכון ✗');
+        }
+        reasonEl.textContent = `[${sourceLabels[res.source] || res.source}] ${res.reason}`;
+        reasonEl.classList.remove('hidden');
+      }
+
+      const elapsedMs = Math.round(performance.now() - startedAt);
+      totalScore += score;
+      updateScoresDisplay();
+
+      const timingEl = document.getElementById('timingInfo');
+      timingEl.textContent = `זמן בדיקה כולל (במקביל): ${elapsedMs}ms`;
+      timingEl.classList.remove('hidden');
+
+      checkBtn.disabled = false;
+      checkBtn.classList.remove('opacity-70');
+    });
+
+    // אתחול
+    renderCategories();
+  </script>
 </body>
 </html>
+```
