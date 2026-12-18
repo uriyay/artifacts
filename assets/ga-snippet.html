@@ -11,34 +11,76 @@
   document.addEventListener("DOMContentLoaded", function () {
     const path = location.pathname;
     if (path.endsWith("/index.html") || path.endsWith("/")) return;
+    if (document.getElementById("site-topbar")) return;
 
-    const depth = path.split("/").filter(Boolean).length;
+    const segments = path.split("/").filter(Boolean);
     const isProjectPages =
-      location.hostname.endsWith("github.io") && depth >= 2;
+      location.hostname.endsWith("github.io") && segments.length >= 2;
     const homeHref = isProjectPages
-      ? "/" + path.split("/").filter(Boolean)[0] + "/index.html"
+      ? "/" + segments[0] + "/index.html"
       : "/index.html";
+
+    const barHeight = 40;
+    const safeTop = "env(safe-area-inset-top, 0px)";
+    const totalTop = `calc(${barHeight}px + ${safeTop})`;
+
+    const style = document.createElement("style");
+    style.id = "site-topbar-style";
+    style.textContent = `
+      html {
+        height: calc(100dvh - ${totalTop}) !important;
+        margin-top: ${totalTop} !important;
+        box-sizing: border-box;
+      }
+      #site-topbar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: ${totalTop};
+        padding-top: ${safeTop};
+        padding-inline: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        background: rgba(11, 16, 32, 0.96);
+        border-bottom: 1px solid rgba(148, 163, 184, 0.16);
+        z-index: 2147483647;
+        box-sizing: border-box;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+      #site-topbar a {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        color: #f1f5f9;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(148, 163, 184, 0.24);
+        text-decoration: none;
+        font-size: 15px;
+        line-height: 1;
+      }
+      #site-topbar a:hover {
+        background: rgba(129, 140, 248, 0.25);
+        border-color: #818cf8;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const bar = document.createElement("div");
+    bar.id = "site-topbar";
+    bar.setAttribute("dir", "rtl");
 
     const a = document.createElement("a");
     a.href = homeHref;
-    a.textContent = "🏠 דף הבית";
-    a.style.cssText = [
-      "position:fixed",
-      "bottom:16px",
-      "left:16px",
-      "z-index:9999",
-      "padding:8px 14px",
-      "border-radius:999px",
-      "background:rgba(15,23,42,0.85)",
-      "color:#f1f5f9",
-      "border:1px solid rgba(148,163,184,0.3)",
-      "font-family:system-ui,sans-serif",
-      "font-size:13px",
-      "font-weight:600",
-      "text-decoration:none",
-      "backdrop-filter:blur(6px)",
-      "box-shadow:0 4px 12px rgba(0,0,0,0.25)",
-    ].join(";");
-    document.body.appendChild(a);
+    a.textContent = "🏠";
+    a.title = "דף הבית";
+    a.setAttribute("aria-label", "דף הבית");
+
+    bar.appendChild(a);
+    document.body.prepend(bar);
   });
 </script>
