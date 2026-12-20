@@ -77,35 +77,35 @@
         }
     </style>
 </head>
-<body class="h-screen w-screen flex flex-col justify-between bg-slate-950">
+<body class="h-[100dvh] max-h-[100dvh] w-screen flex flex-col justify-between bg-slate-950 overflow-hidden">
 
     <!-- Top Control Bar -->
-    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-3 py-1.5 flex flex-wrap items-center justify-between gap-1.5 z-20 shrink-0">
         <!-- Logo & Title -->
-        <div class="flex items-center gap-2.5">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="flex items-center gap-2">
+            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
                 </svg>
             </div>
             <div>
-                <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Piano Tiles MIDI</h1>
-                <p class="text-[11px] text-slate-400 mt-0.5" id="songTitleDisplay">בחר שיר או העלה קובץ MIDI</p>
+                <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-none text-white">Piano Tiles MIDI</h1>
+                <p class="text-[10px] text-slate-400 mt-0.5 truncate max-w-[140px] sm:max-w-[200px]" id="songTitleDisplay">בחר שיר או העלה קובץ MIDI</p>
             </div>
         </div>
 
         <!-- Controls: Preset Selector, Upload, Mode, Play -->
-        <div class="flex flex-wrap items-center gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
             <!-- Built-in Songs -->
-            <select id="songSelect" class="bg-slate-800 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-3 py-2 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+            <select id="songSelect" class="bg-slate-800 text-slate-100 text-xs font-medium rounded-lg px-2 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
                 <option value="ode">🎵 Ode to Joy (בטהובן)</option>
                 <option value="furelise">🎹 Für Elise - פתיחה (בטהובן)</option>
                 <option value="twinkle">⭐ Twinkle Twinkle</option>
             </select>
 
             <!-- Upload Local MIDI -->
-            <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-400 border border-sky-500/40 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-400 border border-sky-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                 </svg>
                 <span>העלה MIDI</span>
@@ -113,13 +113,13 @@
             </label>
 
             <!-- Mode Toggle -->
-            <button id="modeToggleBtn" class="bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-500/40 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5" title="מצב לימוד מחכה שתלחץ על הקליד הנכון">
+            <button id="modeToggleBtn" class="bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1" title="מצב לימוד מחכה שתלחץ על הקליד הנכון">
                 <span id="modeIcon">🎯</span>
                 <span id="modeText">מצב משחק (Play)</span>
             </button>
 
             <!-- Speed Selector -->
-            <select id="speedSelect" class="bg-slate-800 text-slate-100 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer" title="מהירות השיר">
+            <select id="speedSelect" class="bg-slate-800 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer" title="מהירות השיר">
                 <option value="0.5">🐢 0.5x</option>
                 <option value="0.75" selected>🚶 0.75x</option>
                 <option value="1">⚡ 1.0x</option>
@@ -127,34 +127,34 @@
             </select>
 
             <!-- Play / Pause Button -->
-            <button id="playPauseBtn" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-sky-500/25 transition flex items-center gap-1.5">
+            <button id="playPauseBtn" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg shadow-sky-500/25 transition flex items-center gap-1">
                 <span id="playIcon">▶</span>
                 <span id="playText">נגן</span>
             </button>
 
             <!-- Reset Button -->
-            <button id="resetBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl border border-slate-700 transition" title="התחל מחדש">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <button id="resetBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg border border-slate-700 transition" title="התחל מחדש">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
             </button>
         </div>
 
         <!-- Score & Streak Badges -->
-        <div class="hidden md:flex items-center gap-3 text-xs font-bold">
-            <div class="bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+        <div class="hidden md:flex items-center gap-2 text-xs font-bold">
+            <div class="bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1">
                 <span class="text-slate-400">ניקוד:</span>
-                <span id="scoreDisplay" class="text-sky-400 text-sm">0</span>
+                <span id="scoreDisplay" class="text-sky-400">0</span>
             </div>
-            <div class="bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+            <div class="bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1">
                 <span class="text-slate-400">רצף:</span>
-                <span id="comboDisplay" class="text-amber-400 text-sm">0x</span>
+                <span id="comboDisplay" class="text-amber-400">0x</span>
             </div>
         </div>
     </header>
 
     <!-- Main Canvas Area (Falling Tiles) -->
-    <main id="canvasContainer" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+    <main id="canvasContainer" class="relative flex-1 min-h-0 w-full overflow-hidden bg-slate-950">
         <canvas id="gameCanvas" class="block w-full h-full"></canvas>
 
         <!-- Floating Status Toast / Message Box (no alert()) -->
