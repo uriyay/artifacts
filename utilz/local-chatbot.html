@@ -351,24 +351,60 @@
             const botBubble = appendMessage('assistant', '');
             botBubble.innerHTML = `<div class="flex gap-1.5 py-1"><span class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></span><span class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></span><span class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></span></div>`;
 
+            let fullResponse = '';
             try {
-                let fullResponse = '';
+                let previousChunk = '';
+                let isFirstChunk = true;
+
                 if (typeof aiSession.promptStreaming === 'function') {
                     const stream = aiSession.promptStreaming(text);
                     for await (const chunk of stream) {
-                        fullResponse = chunk;
+                        if (typeof chunk !== 'string') continue;
+
+                        if (isFirstChunk) {
+                            fullResponse = chunk;
+                            isFirstChunk = false;
+                        } else if (chunk.startsWith(fullResponse)) {
+                            // חלק מהגרסאות של ה-API מחזירות את כל הטקסט המצטבר בכל צ'אנק
+                            fullResponse = chunk;
+                        } else if (fullResponse.endsWith(chunk)) {
+                            // התעלמות מצ'אנק כפול/חופף
+                            continue;
+                        } else {
+                            // חלק מהגרסאות מחזירות דלתא (רק המילים החדשות)
+                            fullResponse += chunk;
+                        }
+
+                        previousChunk = chunk;
                         botBubble.textContent = fullResponse;
                         messagesContainer.scrollTop = messagesContainer.scrollHeight;
                     }
                 } else {
                     fullResponse = await aiSession.prompt(text);
-                    botBubble.textContent = fullResponse;
+                    botBubble.textContent = fullResponse || '';
                 }
-                chatHistory.push({ role: 'assistant', text: fullResponse });
-                saveHistory();
+
+                const finalText = (fullResponse || '').trim();
+                if (finalText) {
+                    botBubble.classList.remove('text-amber-600', 'text-rose-600');
+                    botBubble.textContent = finalText;
+                    chatHistory.push({ role: 'assistant', text: finalText });
+                    saveHistory();
+                } else {
+                    botBubble.textContent = 'לא התקבלה תשובה מהמודל (ייתכן שהתוכן סונן או שהסשן אופס).';
+                    botBubble.classList.add('text-amber-600');
+                }
             } catch (err) {
-                botBubble.textContent = 'מצטער, אירעה שגיאה ביצירת התגובה: ' + err.message;
-                botBubble.classList.add('text-rose-600');
+                const fallbackText = (fullResponse || '').trim();
+                if (fallbackText) {
+                    botBubble.classList.remove('text-amber-600', 'text-rose-600');
+                    botBubble.textContent = fallbackText;
+                    chatHistory.push({ role: 'assistant', text: fallbackText });
+                    saveHistory();
+                } else {
+                    botBubble.textContent = 'מצטער, אירעה שגיאה ביצירת התגובה: ' + (err && err.message ? err.message : err);
+                    botBubble.classList.add('text-rose-600');
+                }
             } finally {
                 isGenerating = false;
                 sendBtn.disabled = false;
