@@ -1,0 +1,408 @@
+```html
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini Nano Chatbot</title>
+    <!-- טעינת Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- טעינת גופן Heebo / Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Heebo', system-ui, -apple-system, sans-serif;
+        }
+        /* עיצוב פס גלילה עדין */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* אנימציית הקלדה */
+        .typing-dot {
+            animation: typing 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex flex-col overflow-hidden">
+
+    <!-- סרגל עליון -->
+    <header class="bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between shadow-sm z-10 shrink-0">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+            </div>
+            <div>
+                <h1 class="font-bold text-slate-900 leading-tight">Gemini Nano Chat</h1>
+                <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                    <span id="status-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="status-text">בודק זמינות...</span>
+                </div>
+            </div>
+        </div>
+        <button id="clear-chat-btn" title="נקה שיחה" class="hidden p-2.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 rounded-xl transition-colors">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+            </svg>
+        </button>
+    </header>
+
+    <!-- אזור מרכזי -->
+    <main class="flex-1 overflow-hidden relative flex flex-col max-w-3xl w-full mx-auto">
+
+        <!-- מסך הגדרות / הורדה / שגיאה -->
+        <div id="setup-screen" class="flex-1 flex items-center justify-center p-6">
+            <div class="bg-white border border-slate-200 rounded-3xl p-8 max-w-md w-full text-center shadow-xl shadow-slate-200/50">
+                <div id="setup-icon" class="w-16 h-16 mx-auto mb-5 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                    <svg class="w-8 h-8 animate-spin" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                </div>
+                <h2 id="setup-title" class="text-xl font-bold text-slate-900 mb-2">בודק תמיכה בדפדפן...</h2>
+                <p id="setup-desc" class="text-sm text-slate-500 leading-relaxed mb-6">
+                    מוודא ש-Gemini Nano מופעל וזמין מקומית בדפדפן Chrome שלך.
+                </p>
+
+                <!-- מד התקדמות להורדה -->
+                <div id="progress-container" class="hidden mb-6 text-right">
+                    <div class="flex justify-between text-xs font-medium text-slate-600 mb-1.5">
+                        <span>מוריד את המודל למכשיר...</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+                        <div id="progress-bar" class="bg-gradient-to-l from-indigo-600 to-violet-500 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <!-- כפתור הורדה -->
+                <button id="download-btn" class="hidden w-full py-3 px-5 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-medium shadow-md shadow-indigo-200 hover:from-indigo-700 hover:to-violet-700 transition-all active:scale-[0.98]">
+                    הורד והפעל את Gemini Nano
+                </button>
+
+                <!-- הנחיות פתרון תקלות (מוצג בדסקטופ אם אין API) -->
+                <div id="troubleshooting-box" class="hidden mt-5 text-right bg-slate-50 border border-slate-200 rounded-2xl p-4 text-xs text-slate-600 space-y-2">
+                    <p class="font-semibold text-slate-800">איך מפעילים ב-Chrome (מחשב)?</p>
+                    <ol class="list-decimal list-inside space-y-1">
+                        <li>פתח כרטיסייה חדשה בכתובת <code class="bg-slate-200 px-1 rounded">chrome://flags</code></li>
+                        <li>הפעל את <strong>Prompt API for Gemini Nano</strong></li>
+                        <li>הפעל את <strong>Optimization Guide On Device Model</strong></li>
+                        <li>הפעל מחדש את הדפדפן</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+
+        <!-- מסך הצ'אט -->
+        <div id="chat-screen" class="hidden flex-1 flex flex-col overflow-hidden">
+            <!-- רשימת הודעות -->
+            <div id="messages-container" class="flex-1 overflow-y-auto p-4 space-y-4">
+                <!-- הודעת פתיחה -->
+                <div id="welcome-msg" class="text-center py-8">
+                    <div class="w-12 h-12 mx-auto mb-3 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"></path>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold text-slate-800 mb-1">המודל מוכן ומחובר מקומית!</h3>
+                    <p class="text-xs text-slate-500">הכל רץ ישירות על הדפדפן שלך ושומר את ההיסטוריה ב-localStorage.</p>
+                </div>
+            </div>
+
+            <!-- טופס שליחת הודעה -->
+            <div class="p-3 bg-white border-t border-slate-200 shrink-0">
+                <form id="chat-form" class="flex items-end gap-2 bg-slate-100 rounded-2xl p-1.5 border border-slate-200 focus-within:border-indigo-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-100 transition-all">
+                    <textarea id="user-input" rows="1" placeholder="כתוב הודעה ל-Gemini Nano..." class="flex-1 bg-transparent border-0 focus:ring-0 resize-none py-2.5 px-3 text-sm text-slate-800 placeholder-slate-400 max-h-32 focus:outline-none"></textarea>
+                    <button id="send-btn" type="submit" class="p-2.5 rounded-xl bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-40 disabled:cursor-not-allowed transition-colors shrink-0">
+                        <svg class="w-5 h-5 rotate-180" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- לוגיקת האפליקציה -->
+    <script>
+        const STORAGE_KEY = 'gemini_nano_chat_history';
+        let aiSession = null;
+        let chatHistory = [];
+        let isGenerating = false;
+
+        // הפניות לאלמנטים
+        const statusDot = document.getElementById('status-dot');
+        const statusText = document.getElementById('status-text');
+        const clearChatBtn = document.getElementById('clear-chat-btn');
+        const setupScreen = document.getElementById('setup-screen');
+        const setupIcon = document.getElementById('setup-icon');
+        const setupTitle = document.getElementById('setup-title');
+        const setupDesc = document.getElementById('setup-desc');
+        const progressContainer = document.getElementById('progress-container');
+        const progressBar = document.getElementById('progress-bar');
+        const progressPercent = document.getElementById('progress-percent');
+        const downloadBtn = document.getElementById('download-btn');
+        const troubleshootingBox = document.getElementById('troubleshooting-box');
+        const chatScreen = document.getElementById('chat-screen');
+        const messagesContainer = document.getElementById('messages-container');
+        const welcomeMsg = document.getElementById('welcome-msg');
+        const chatForm = document.getElementById('chat-form');
+        const userInput = document.getElementById('user-input');
+        const sendBtn = document.getElementById('send-btn');
+
+        // עדכון סטטוס בסרגל העליון
+        function setStatus(type, text) {
+            statusText.textContent = text;
+            statusDot.className = 'w-2 h-2 rounded-full ';
+            if (type === 'ready') {
+                statusDot.className += 'bg-emerald-500';
+            } else if (type === 'loading') {
+                statusDot.className += 'bg-amber-400 animate-pulse';
+            } else {
+                statusDot.className += 'bg-rose-500';
+            }
+        }
+
+        // זיהוי ה-API הנתמך ב-Chrome (תמיכה גם בגרסה החדשה וגם בישנה)
+        function getLanguageModelAPI() {
+            if (typeof LanguageModel !== 'undefined') return LanguageModel;
+            if (window.ai && window.ai.languageModel) return window.ai.languageModel;
+            return null;
+        }
+
+        // טעינת היסטוריה מ-localStorage
+        function loadHistory() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                chatHistory = saved ? JSON.parse(saved) : [];
+            } catch (e) {
+                chatHistory = [];
+            }
+        }
+
+        // שמירת היסטוריה ב-localStorage
+        function saveHistory() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(chatHistory));
+            } catch (e) {
+                console.warn('לא ניתן לשמור ל-localStorage:', e);
+            }
+        }
+
+        // הוספת בועת הודעה למסך
+        function appendMessage(role, text, scroll = true) {
+            if (welcomeMsg) welcomeMsg.classList.add('hidden');
+
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex ${role === 'user' ? 'justify-start' : 'justify-end'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap shadow-sm ${
+                role === 'user'
+                    ? 'bg-indigo-600 text-white rounded-br-sm'
+                    : 'bg-white border border-slate-200 text-slate-800 rounded-bl-sm'
+            }`;
+            bubble.textContent = text;
+
+            wrapper.appendChild(bubble);
+            messagesContainer.appendChild(wrapper);
+            if (scroll) {
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+            return bubble;
+        }
+
+        // יצירת סשן עם Gemini Nano והעברת היסטוריה קודמת אם קיימת
+        async function createSession() {
+            const lm = getLanguageModelAPI();
+            if (!lm) return;
+
+            const options = {
+                systemPrompt: 'אתה עוזר חכם, אדיב ותמציתי שעונה בעברית טבעית וברורה.'
+            };
+
+            // מעקב אחרי התקדמות הורדת המודל
+            options.monitor = (m) => {
+                m.addEventListener('downloadprogress', (e) => {
+                    const percent = Math.round((e.loaded / e.total) * 100);
+                    progressContainer.classList.remove('hidden');
+                    progressBar.style.width = `${percent}%`;
+                    progressPercent.textContent = `${percent}%`;
+                });
+            };
+
+            aiSession = await lm.create(options);
+
+            // שחזור הודעות שמורות לממשק
+            loadHistory();
+            if (chatHistory.length > 0) {
+                chatHistory.forEach(msg => appendMessage(msg.role, msg.text, false));
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            }
+
+            // מעבר למסך הצ'אט
+            setupScreen.classList.add('hidden');
+            chatScreen.classList.remove('hidden');
+            clearChatBtn.classList.remove('hidden');
+            setStatus('ready', 'מחובר מקומית');
+            userInput.focus();
+        }
+
+        // --- בדיקת זמינות המודל בעליית הדף ---
+        async function checkAvailability() {
+            // זיהוי מהיר של מכשיר נייד (Gemini Nano ב-Chrome זמין כרגע בדסקטופ בלבד)
+            const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+            const lm = getLanguageModelAPI();
+
+            if (isMobile || !lm) {
+                setStatus('error', isMobile ? 'לא נתמך בנייד' : 'לא נתמך');
+                setupIcon.className = 'w-16 h-16 mx-auto mb-5 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center';
+                setupIcon.innerHTML = `<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>`;
+                setupTitle.textContent = isMobile ? 'Gemini Nano לא זמין בדפדפן הנייד' : 'ה-API של Gemini Nano לא נמצא';
+                setupDesc.textContent = isMobile 
+                    ? 'הרצה מקומית של המודל בתוך Chrome נתמכת כרגע רק במחשבים שולחניים (Windows, Mac, Linux).'
+                    : 'הדפדפן שלך אינו תומך ב-Prompt API או שהתכונה עדיין לא הופעלה בהגדרות.';
+                if (!isMobile) {
+                    troubleshootingBox.classList.remove('hidden');
+                }
+                return;
+            }
+
+            try {
+                let availability = 'no';
+                if (typeof lm.availability === 'function') {
+                    availability = await lm.availability();
+                } else if (typeof lm.capabilities === 'function') {
+                    const caps = await lm.capabilities();
+                    availability = caps.available;
+                }
+
+                if (availability === 'available' || availability === 'readily') {
+                    await createSession();
+                } else if (availability === 'downloadable' || availability === 'after-download' || availability === 'downloading') {
+                    setStatus('loading', 'דרושה הורדת מודל');
+                    setupIcon.className = 'w-16 h-16 mx-auto mb-5 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center';
+                    setupIcon.innerHTML = `<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>`;
+                    setupTitle.textContent = 'המודל מוכן להורדה';
+                    setupDesc.textContent = 'Gemini Nano עדיין לא הורד למחשב שלך. לחץ למטה כדי להוריד ולהפעיל אותו מקומית.';
+                    downloadBtn.classList.remove('hidden');
+                } else {
+                    throw new Error('המודל לא זמין במכשיר זה.');
+                }
+            } catch (err) {
+                setStatus('error', 'שגיאה');
+                setupIcon.className = 'w-16 h-16 mx-auto mb-5 rounded-2xl bg-rose-50 text-rose-500 flex items-center justify-center';
+                setupTitle.textContent = 'שגיאה באתחול המודל';
+                setupDesc.textContent = err.message || 'אירעה שגיאה בבדיקת הזמינות.';
+                troubleshootingBox.classList.remove('hidden');
+            }
+        }
+
+        // לחיצה על כפתור הורדת המודל
+        downloadBtn.addEventListener('click', async () => {
+            downloadBtn.disabled = true;
+            downloadBtn.textContent = 'מכין הורדה...';
+            progressContainer.classList.remove('hidden');
+            try {
+                await createSession();
+            } catch (err) {
+                setStatus('error', 'שגיאת הורדה');
+                setupTitle.textContent = 'ההורדה נכשלה';
+                setupDesc.textContent = err.message || 'נסה לרענן את הדף ולנסות שוב.';
+                downloadBtn.disabled = false;
+                downloadBtn.textContent = 'נסה שוב';
+            }
+        });
+
+        // שליחת הודעה בצ'אט
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = userInput.value.trim();
+            if (!text || isGenerating || !aiSession) return;
+
+            userInput.value = '';
+            userInput.style.height = 'auto';
+            isGenerating = true;
+            sendBtn.disabled = true;
+
+            // הוספת הודעת משתמש ושמירה
+            appendMessage('user', text);
+            chatHistory.push({ role: 'user', text });
+            saveHistory();
+
+            // יצירת בועת טעינה לבוט
+            const botBubble = appendMessage('assistant', '');
+            botBubble.innerHTML = `<div class="flex gap-1.5 py-1"><span class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></span><span class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></span><span class="w-2 h-2 bg-slate-400 rounded-full typing-dot"></span></div>`;
+
+            try {
+                let fullResponse = '';
+                if (typeof aiSession.promptStreaming === 'function') {
+                    const stream = aiSession.promptStreaming(text);
+                    for await (const chunk of stream) {
+                        fullResponse = chunk;
+                        botBubble.textContent = fullResponse;
+                        messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                    }
+                } else {
+                    fullResponse = await aiSession.prompt(text);
+                    botBubble.textContent = fullResponse;
+                }
+                chatHistory.push({ role: 'assistant', text: fullResponse });
+                saveHistory();
+            } catch (err) {
+                botBubble.textContent = 'מצטער, אירעה שגיאה ביצירת התגובה: ' + err.message;
+                botBubble.classList.add('text-rose-600');
+            } finally {
+                isGenerating = false;
+                sendBtn.disabled = false;
+                messagesContainer.scrollTop = messagesContainer.scrollHeight;
+                userInput.focus();
+            }
+        });
+
+        // התאמת גובה תיבת הטקסט ושליחה ב-Enter
+        userInput.addEventListener('input', () => {
+            userInput.style.height = 'auto';
+            userInput.style.height = `${Math.min(userInput.scrollHeight, 128)}px`;
+        });
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                chatForm.dispatchEvent(new Event('submit'));
+            }
+        });
+
+        // מחיקת היסטוריית השיחה
+        clearChatBtn.addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEY);
+            chatHistory = [];
+            messagesContainer.innerHTML = '';
+            if (welcomeMsg) {
+                welcomeMsg.classList.remove('hidden');
+                messagesContainer.appendChild(welcomeMsg);
+            }
+        });
+
+        // התחלה מיידית בעליית ה-DOM
+        document.addEventListener('DOMContentLoaded', checkAvailability);
+    </script>
+</body>
+</html>
+```
