@@ -1,0 +1,783 @@
+```html
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Piano Tiles MIDI Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Font: Heebo & Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <!-- Tone.js for high quality synth audio -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- @tonejs/midi for parsing uploaded MIDI files -->
+    <script src="https://unpkg.com/@tonejs/midi"></script>
+
+    <style>
+        body {
+            font-family: 'Heebo', 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #f8fafc;
+            overflow: hidden;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* Custom Piano Keys Styling */
+        .piano-key {
+            transition: background-color 0.06s ease, transform 0.06s ease, box-shadow 0.06s ease;
+        }
+
+        .white-key {
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 85%, #cbd5e1 100%);
+            border: 1px solid #94a3b8;
+            border-bottom: 4px solid #64748b;
+            border-radius: 0 0 8px 8px;
+            z-index: 1;
+        }
+
+        .white-key.active {
+            background: linear-gradient(180deg, #38bdf8 0%, #0284c7 100%);
+            border-bottom: 2px solid #0369a1;
+            transform: translateY(2px);
+            box-shadow: 0 0 18px rgba(56, 189, 248, 0.7);
+        }
+
+        .white-key.hint {
+            background: linear-gradient(180deg, #fde047 0%, #eab308 100%);
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.8);
+        }
+
+        .black-key {
+            background: linear-gradient(180deg, #1e293b 0%, #0f172a 85%, #020617 100%);
+            border: 1px solid #020617;
+            border-bottom: 4px solid #000000;
+            border-radius: 0 0 6px 6px;
+            z-index: 2;
+        }
+
+        .black-key.active {
+            background: linear-gradient(180deg, #818cf8 0%, #4f46e5 100%);
+            border-bottom: 2px solid #3730a3;
+            transform: translateY(2px);
+            box-shadow: 0 0 16px rgba(129, 140, 248, 0.8);
+        }
+
+        .black-key.hint {
+            background: linear-gradient(180deg, #facc15 0%, #ca8a04 100%);
+            box-shadow: 0 0 18px rgba(250, 204, 21, 0.9);
+        }
+
+        /* Glow pulse for hit line */
+        @keyframes pulseGlow {
+            0%, 100% { opacity: 0.7; }
+            50% { opacity: 1; }
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col justify-between bg-slate-950">
+
+    <!-- Top Control Bar -->
+    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 z-20 shrink-0">
+        <!-- Logo & Title -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none text-white">Piano Tiles MIDI</h1>
+                <p class="text-[11px] text-slate-400 mt-0.5" id="songTitleDisplay">בחר שיר או העלה קובץ MIDI</p>
+            </div>
+        </div>
+
+        <!-- Controls: Preset Selector, Upload, Mode, Play -->
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- Built-in Songs -->
+            <select id="songSelect" class="bg-slate-800 text-slate-100 text-xs sm:text-sm font-medium rounded-xl px-3 py-2 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
+                <option value="ode">🎵 Ode to Joy (בטהובן)</option>
+                <option value="furelise">🎹 Für Elise - פתיחה (בטהובן)</option>
+                <option value="twinkle">⭐ Twinkle Twinkle</option>
+            </select>
+
+            <!-- Upload Local MIDI -->
+            <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-400 border border-sky-500/40 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                <span>העלה MIDI</span>
+                <input type="file" id="midiFileInput" accept=".mid,.midi" class="hidden">
+            </label>
+
+            <!-- Mode Toggle -->
+            <button id="modeToggleBtn" class="bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-500/40 text-xs sm:text-sm font-semibold px-3 py-2 rounded-xl transition flex items-center gap-1.5" title="מצב לימוד מחכה שתלחץ על הקליד הנכון">
+                <span id="modeIcon">🎯</span>
+                <span id="modeText">מצב משחק (Play)</span>
+            </button>
+
+            <!-- Speed Selector -->
+            <select id="speedSelect" class="bg-slate-800 text-slate-100 text-xs sm:text-sm font-semibold rounded-xl px-2.5 py-2 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer" title="מהירות השיר">
+                <option value="0.5">🐢 0.5x</option>
+                <option value="0.75" selected>🚶 0.75x</option>
+                <option value="1">⚡ 1.0x</option>
+                <option value="1.25">🚀 1.25x</option>
+            </select>
+
+            <!-- Play / Pause Button -->
+            <button id="playPauseBtn" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs sm:text-sm font-bold px-4 py-2 rounded-xl shadow-lg shadow-sky-500/25 transition flex items-center gap-1.5">
+                <span id="playIcon">▶</span>
+                <span id="playText">נגן</span>
+            </button>
+
+            <!-- Reset Button -->
+            <button id="resetBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-2 rounded-xl border border-slate-700 transition" title="התחל מחדש">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Score & Streak Badges -->
+        <div class="hidden md:flex items-center gap-3 text-xs font-bold">
+            <div class="bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                <span class="text-slate-400">ניקוד:</span>
+                <span id="scoreDisplay" class="text-sky-400 text-sm">0</span>
+            </div>
+            <div class="bg-slate-800/80 border border-slate-700 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                <span class="text-slate-400">רצף:</span>
+                <span id="comboDisplay" class="text-amber-400 text-sm">0x</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Canvas Area (Falling Tiles) -->
+    <main id="canvasContainer" class="relative flex-1 w-full overflow-hidden bg-slate-950">
+        <canvas id="gameCanvas" class="block w-full h-full"></canvas>
+
+        <!-- Floating Status Toast / Message Box (no alert()) -->
+        <div id="statusToast" class="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 bg-slate-900/90 backdrop-blur border border-slate-700 text-slate-100 text-sm font-semibold px-4 py-2 rounded-full shadow-2xl opacity-0 transition-opacity duration-300 z-30">
+        </div>
+
+        <!-- Feedback Badge (Perfect / Good / Miss) -->
+        <div id="feedbackBadge" class="pointer-events-none absolute bottom-8 left-1/2 -translate-x-1/2 text-2xl font-black tracking-wide opacity-0 transition-all duration-150 drop-shadow-lg z-20">
+        </div>
+    </main>
+
+    <!-- Virtual Piano Keyboard Container -->
+    <footer id="pianoWrapper" class="relative w-full h-24 sm:h-28 md:h-32 bg-slate-900 border-t-4 border-slate-800 shrink-0 flex flex-col">
+        <!-- Keys are rendered dynamically here using JS -->
+        <div id="pianoKeys" class="relative w-full h-full flex" dir="ltr"></div>
+    </footer>
+
+    <script>
+        /**
+         * =====================================================================
+         * 1. STATE & CONFIGURATION
+         * =====================================================================
+         */
+        const state = {
+            notes: [],             // Array of { midi, name, time, duration, hit, missed }
+            currentTime: 0,        // Current playback time in seconds
+            isPlaying: false,
+            waitMode: false,       // If true, song pauses at hit line until user hits the key
+            waitingForMidis: new Set(),
+            minMidi: 48,           // Dynamic range: default C3 (48) to C6 (84)
+            maxMidi: 72,
+            pixelsPerSecond: 170,  // Slower, more comfortable fall speed
+            playbackRate: 0.75,    // Default slower playback rate
+            score: 0,
+            combo: 0,
+            lastFrameTime: 0,
+            leadInTime: 2.0,       // Extra time before first note falls
+            activeKeys: new Set(), // Currently pressed MIDI keys
+            songDuration: 0,
+            synth: null,
+            audioReady: false
+        };
+
+        // DOM Elements
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const canvasContainer = document.getElementById('canvasContainer');
+        const pianoKeysEl = document.getElementById('pianoKeys');
+        const songSelect = document.getElementById('songSelect');
+        const midiFileInput = document.getElementById('midiFileInput');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const playIcon = document.getElementById('playIcon');
+        const playText = document.getElementById('playText');
+        const modeToggleBtn = document.getElementById('modeToggleBtn');
+        const modeIcon = document.getElementById('modeIcon');
+        const modeText = document.getElementById('modeText');
+        const speedSelect = document.getElementById('speedSelect');
+        const resetBtn = document.getElementById('resetBtn');
+        const scoreDisplay = document.getElementById('scoreDisplay');
+        const comboDisplay = document.getElementById('comboDisplay');
+        const songTitleDisplay = document.getElementById('songTitleDisplay');
+        const statusToast = document.getElementById('statusToast');
+        const feedbackBadge = document.getElementById('feedbackBadge');
+
+        /**
+         * =====================================================================
+         * 2. AUDIO ENGINE (Simple Piano Synth)
+         * =====================================================================
+         */
+        async function initAudio() {
+            if (state.audioReady) return;
+            await Tone.start();
+
+            state.synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'triangle' },
+                envelope: { attack: 0.01, decay: 0.3, sustain: 0.2, release: 0.8 }
+            }).toDestination();
+            state.synth.volume.value = -6;
+
+            state.audioReady = true;
+        }
+
+        function playTone(midiNumber, duration = 0.4) {
+            if (!state.audioReady || !state.synth) return;
+            try {
+                const freq = Tone.Frequency(midiNumber, 'midi').toFrequency();
+                state.synth.triggerAttackRelease(freq, duration);
+            } catch (e) {
+                console.warn('Audio error:', e);
+            }
+        }
+
+        /**
+         * =====================================================================
+         * 3. BUILT-IN PRESET SONGS (MIDI Numbers & Timing)
+         * =====================================================================
+         */
+        const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        function midiToName(midi) {
+            const octave = Math.floor(midi / 12) - 1;
+            return NOTE_NAMES[midi % 12] + octave;
+        }
+        function isBlackKey(midi) {
+            const n = midi % 12;
+            return n === 1 || n === 3 || n === 6 || n === 8 || n === 10;
+        }
+
+        function buildSongNotes(sequence, tempoBpm = 120) {
+            const beatSec = 60 / tempoBpm;
+            let cursor = 0;
+            return sequence.map(item => {
+                const note = {
+                    midi: item.m,
+                    name: midiToName(item.m),
+                    time: cursor + state.leadInTime,
+                    duration: (item.d || 1) * beatSec * 0.9,
+                    hit: false,
+                    missed: false
+                };
+                cursor += (item.d || 1) * beatSec;
+                return note;
+            });
+        }
+
+        const PRESETS = {
+            ode: {
+                title: 'Ode to Joy - בטהובן',
+                getNotes: () => buildSongNotes([
+                    {m:64,d:1},{m:64,d:1},{m:65,d:1},{m:67,d:1},
+                    {m:67,d:1},{m:65,d:1},{m:64,d:1},{m:62,d:1},
+                    {m:60,d:1},{m:60,d:1},{m:62,d:1},{m:64,d:1},
+                    {m:64,d:1.5},{m:62,d:0.5},{m:62,d:2},
+                    {m:64,d:1},{m:64,d:1},{m:65,d:1},{m:67,d:1},
+                    {m:67,d:1},{m:65,d:1},{m:64,d:1},{m:62,d:1},
+                    {m:60,d:1},{m:60,d:1},{m:62,d:1},{m:64,d:1},
+                    {m:62,d:1.5},{m:60,d:0.5},{m:60,d:2}
+                ], 125)
+            },
+            furelise: {
+                title: 'Für Elise (פתיחה) - בטהובן',
+                getNotes: () => buildSongNotes([
+                    {m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:71,d:0.5},{m:74,d:0.5},{m:72,d:0.5},{m:69,d:1.5},
+                    {m:60,d:0.5},{m:64,d:0.5},{m:69,d:0.5},{m:71,d:1.5},
+                    {m:64,d:0.5},{m:68,d:0.5},{m:71,d:0.5},{m:72,d:1.5},
+                    {m:64,d:0.5},{m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:71,d:0.5},{m:74,d:0.5},{m:72,d:0.5},{m:69,d:2}
+                ], 110)
+            },
+            twinkle: {
+                title: 'Twinkle Twinkle Little Star',
+                getNotes: () => buildSongNotes([
+                    {m:60,d:1},{m:60,d:1},{m:67,d:1},{m:67,d:1},{m:69,d:1},{m:69,d:1},{m:67,d:2},
+                    {m:65,d:1},{m:65,d:1},{m:64,d:1},{m:64,d:1},{m:62,d:1},{m:62,d:1},{m:60,d:2},
+                    {m:67,d:1},{m:67,d:1},{m:65,d:1},{m:65,d:1},{m:64,d:1},{m:64,d:1},{m:62,d:2},
+                    {m:67,d:1},{m:67,d:1},{m:65,d:1},{m:65,d:1},{m:64,d:1},{m:64,d:1},{m:62,d:2}
+                ], 115)
+            }
+        };
+
+        /**
+         * =====================================================================
+         * 4. LOAD SONG & AUTO-RANGE CALCULATION
+         * =====================================================================
+         */
+        function loadSong(notesArray, title) {
+            state.notes = notesArray.sort((a, b) => a.time - b.time);
+            state.currentTime = 0;
+            state.score = 0;
+            state.combo = 0;
+            state.isPlaying = false;
+            state.waitingForMidis.clear();
+            updatePlayButtonUI();
+            updateScoreUI();
+            songTitleDisplay.textContent = title;
+
+            if (state.notes.length > 0) {
+                let minM = 127;
+                let maxM = 0;
+                let maxTime = 0;
+                state.notes.forEach(n => {
+                    if (n.midi < minM) minM = n.midi;
+                    if (n.midi > maxM) maxM = n.midi;
+                    if (n.time + n.duration > maxTime) maxTime = n.time + n.duration;
+                });
+
+                // Add small padding & snap to white keys for cleaner look
+                state.minMidi = Math.max(21, minM - 2);
+                while (isBlackKey(state.minMidi) && state.minMidi > 21) state.minMidi--;
+
+                state.maxMidi = Math.min(108, maxM + 2);
+                while (isBlackKey(state.maxMidi) && state.maxMidi < 108) state.maxMidi++;
+
+                // Ensure at least ~1.5 octaves visible
+                if (state.maxMidi - state.minMidi < 18) {
+                    state.minMidi = Math.max(21, state.minMidi - 5);
+                    while (isBlackKey(state.minMidi) && state.minMidi > 21) state.minMidi--;
+                    state.maxMidi = Math.min(108, state.maxMidi + 5);
+                    while (isBlackKey(state.maxMidi) && state.maxMidi < 108) state.maxMidi++;
+                }
+
+                state.songDuration = maxTime + 1.5;
+            }
+
+            renderPianoKeyboard();
+            resizeCanvas();
+            showToast(`נטען: ${title} (${state.notes.length} תווים)`);
+        }
+
+        /**
+         * =====================================================================
+         * 5. MIDI FILE UPLOAD PARSER (@tonejs/midi)
+         * =====================================================================
+         */
+        midiFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            try {
+                showToast('טוען קובץ MIDI...');
+                const arrayBuffer = await file.arrayBuffer();
+                const midi = new Midi(arrayBuffer);
+
+                const extractedNotes = [];
+                midi.tracks.forEach(track => {
+                    track.notes.forEach(note => {
+                        extractedNotes.push({
+                            midi: note.midi,
+                            name: note.name || midiToName(note.midi),
+                            time: note.time + state.leadInTime,
+                            duration: Math.max(0.15, note.duration),
+                            hit: false,
+                            missed: false
+                        });
+                    });
+                });
+
+                if (extractedNotes.length === 0) {
+                    showToast('לא נמצאו תווים בקובץ ה-MIDI הזה.');
+                    return;
+                }
+
+                // Cap absurdly dense files slightly for smooth performance if needed
+                const cleanName = file.name.replace(/\.(mid|midi)$/i, '');
+                loadSong(extractedNotes, cleanName);
+            } catch (err) {
+                console.error(err);
+                showToast('שגיאה בקריאת קובץ ה-MIDI. ודא שהקובץ תקין.');
+            }
+            midiFileInput.value = '';
+        });
+
+        /**
+         * =====================================================================
+         * 6. DYNAMIC VIRTUAL PIANO RENDERING & KEY GEOMETRY
+         * =====================================================================
+         */
+        const keyRects = new Map(); // midi -> { x, width, isBlack }
+
+        function renderPianoKeyboard() {
+            pianoKeysEl.innerHTML = '';
+            keyRects.clear();
+
+            const whiteMidis = [];
+            for (let m = state.minMidi; m <= state.maxMidi; m++) {
+                if (!isBlackKey(m)) whiteMidis.push(m);
+            }
+            const whiteCount = whiteMidis.length;
+            const whiteWidthPct = 100 / whiteCount;
+
+            let whiteIndex = 0;
+            for (let m = state.minMidi; m <= state.maxMidi; m++) {
+                const black = isBlackKey(m);
+                const keyEl = document.createElement('div');
+                keyEl.dataset.midi = m;
+
+                if (!black) {
+                    keyEl.className = 'piano-key white-key h-full relative cursor-pointer flex items-end justify-center pb-2';
+                    keyEl.style.width = `${whiteWidthPct}%`;
+
+                    // Show note name label on C keys or small screens
+                    const label = document.createElement('span');
+                    label.className = 'text-[10px] sm:text-xs font-bold text-slate-400 pointer-events-none select-none';
+                    label.textContent = (m % 12 === 0) ? midiToName(m) : '';
+                    keyEl.appendChild(label);
+
+                    pianoKeysEl.appendChild(keyEl);
+                    keyRects.set(m, { pctX: whiteIndex * whiteWidthPct, pctW: whiteWidthPct, isBlack: false, el: keyEl });
+                    whiteIndex++;
+                } else {
+                    const blackWidthPct = whiteWidthPct * 0.62;
+                    const leftPct = (whiteIndex * whiteWidthPct) - (blackWidthPct / 2);
+                    keyEl.className = 'piano-key black-key h-[62%] absolute top-0 cursor-pointer';
+                    keyEl.style.width = `${blackWidthPct}%`;
+                    keyEl.style.left = `${leftPct}%`;
+                    pianoKeysEl.appendChild(keyEl);
+                    keyRects.set(m, { pctX: leftPct, pctW: blackWidthPct, isBlack: true, el: keyEl });
+                }
+
+                // Pointer events for Mouse & Touch
+                keyEl.addEventListener('pointerdown', (e) => {
+                    e.preventDefault();
+                    handleKeyPress(m);
+                });
+                keyEl.addEventListener('pointerup', () => handleKeyRelease(m));
+                keyEl.addEventListener('pointerleave', () => handleKeyRelease(m));
+            }
+        }
+
+        /**
+         * =====================================================================
+         * 7. INTERACTION: PRESSING KEYS, HIT DETECTION & COMPUTER KEYBOARD
+         * =====================================================================
+         */
+        async function handleKeyPress(midi) {
+            if (!state.audioReady) await initAudio();
+            if (state.activeKeys.has(midi)) return;
+
+            state.activeKeys.add(midi);
+            playTone(midi, 0.5);
+
+            const keyInfo = keyRects.get(midi);
+            if (keyInfo && keyInfo.el) {
+                keyInfo.el.classList.add('active');
+            }
+
+            // Check hit against falling notes
+            const hitWindow = state.waitMode ? 0.45 : 0.28;
+            let matchedNote = null;
+            let bestDiff = Infinity;
+
+            for (const note of state.notes) {
+                if (note.hit || note.missed || note.midi !== midi) continue;
+                const diff = Math.abs(note.time - state.currentTime);
+                if (diff <= hitWindow && diff < bestDiff) {
+                    bestDiff = diff;
+                    matchedNote = note;
+                }
+            }
+
+            if (matchedNote) {
+                matchedNote.hit = true;
+                state.combo++;
+                const points = bestDiff < 0.1 ? 100 : 50;
+                state.score += points + (state.combo * 5);
+                showFeedback(bestDiff < 0.1 ? 'PERFECT!' : 'GOOD', bestDiff < 0.1 ? '#38bdf8' : '#4ade80');
+                updateScoreUI();
+
+                // Remove from waitMode blocker
+                if (state.waitMode && state.waitingForMidis.has(midi)) {
+                    state.waitingForMidis.delete(midi);
+                }
+            }
+        }
+
+        function handleKeyRelease(midi) {
+            state.activeKeys.delete(midi);
+            const keyInfo = keyRects.get(midi);
+            if (keyInfo && keyInfo.el) {
+                keyInfo.el.classList.remove('active');
+            }
+        }
+
+        // Computer Keyboard Mapping (A-L for white keys starting from C4)
+        const PC_KEY_MAP = {
+            'KeyA': 60, 'KeyW': 61, 'KeyS': 62, 'KeyE': 63, 'KeyD': 64,
+            'KeyF': 65, 'KeyT': 66, 'KeyG': 67, 'KeyY': 68, 'KeyH': 69,
+            'KeyU': 70, 'KeyJ': 71, 'KeyK': 72, 'KeyO': 73, 'KeyL': 74
+        };
+        window.addEventListener('keydown', (e) => {
+            if (e.repeat) return;
+            const midi = PC_KEY_MAP[e.code];
+            if (midi !== undefined) handleKeyPress(midi);
+        });
+        window.addEventListener('keyup', (e) => {
+            const midi = PC_KEY_MAP[e.code];
+            if (midi !== undefined) handleKeyRelease(midi);
+        });
+
+        /**
+         * =====================================================================
+         * 8. CANVAS RENDERING & GAME LOOP (60fps)
+         * =====================================================================
+         */
+        function resizeCanvas() {
+            const rect = canvasContainer.getBoundingClientRect();
+            canvas.width = rect.width * window.devicePixelRatio;
+            canvas.height = rect.height * window.devicePixelRatio;
+            ctx.setTransform(window.devicePixelRatio, 0, 0, window.devicePixelRatio, 0, 0);
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        function drawFrame(timestamp) {
+            if (!state.lastFrameTime) state.lastFrameTime = timestamp;
+            const dt = (timestamp - state.lastFrameTime) / 1000;
+            state.lastFrameTime = timestamp;
+
+            const width = canvasContainer.clientWidth;
+            const height = canvasContainer.clientHeight;
+            const hitLineY = height - 4;
+
+            // Clear Background
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw Subtle Vertical Lane Guides
+            keyRects.forEach((info) => {
+                if (!info.isBlack) {
+                    const x = (info.pctX / 100) * width;
+                    ctx.strokeStyle = 'rgba(148, 163, 184, 0.08)';
+                    ctx.lineWidth = 1;
+                    ctx.beginPath();
+                    ctx.moveTo(x, 0);
+                    ctx.lineTo(x, height);
+                    ctx.stroke();
+                }
+            });
+
+            // Reset key hints
+            keyRects.forEach(info => info.el && info.el.classList.remove('hint'));
+
+            // Advance Time Logic
+            if (state.isPlaying) {
+                if (state.waitMode) {
+                    // Check if any un-hit note reached the hit line
+                    state.waitingForMidis.clear();
+                    for (const note of state.notes) {
+                        if (!note.hit && note.time <= state.currentTime + 0.04) {
+                            state.waitingForMidis.add(note.midi);
+                        }
+                    }
+                    if (state.waitingForMidis.size === 0) {
+                        state.currentTime += dt * state.playbackRate;
+                    } else {
+                        // Highlight keys the user needs to press
+                        state.waitingForMidis.forEach(m => {
+                            const k = keyRects.get(m);
+                            if (k && k.el) k.el.classList.add('hint');
+                        });
+                    }
+                } else {
+                    state.currentTime += dt * state.playbackRate;
+                }
+
+                // Loop / Finish check
+                if (state.currentTime > state.songDuration) {
+                    state.isPlaying = false;
+                    updatePlayButtonUI();
+                    showToast(`השיר הסתיים! ניקוד סופי: ${state.score}`);
+                }
+            }
+
+            // Draw Falling Notes
+            for (const note of state.notes) {
+                const timeUntilHit = note.time - state.currentTime;
+                const bottomY = hitLineY - (timeUntilHit * state.pixelsPerSecond);
+                const noteHeight = Math.max(18, note.duration * state.pixelsPerSecond);
+                const topY = bottomY - noteHeight;
+
+                // Skip off-screen notes
+                if (bottomY < -20 || topY > height + 20) continue;
+
+                // Check Miss in Play Mode
+                if (!state.waitMode && state.isPlaying && !note.hit && !note.missed && timeUntilHit < -0.28) {
+                    note.missed = true;
+                    state.combo = 0;
+                    updateScoreUI();
+                    showFeedback('MISS', '#f87171');
+                }
+
+                // Highlight key when tile touches hit line in Play Mode
+                if (!state.waitMode && !note.hit && timeUntilHit <= 0.1 && timeUntilHit >= -0.05) {
+                    const k = keyRects.get(note.midi);
+                    if (k && k.el) k.el.classList.add('hint');
+                }
+
+                const keyInfo = keyRects.get(note.midi);
+                if (!keyInfo) continue;
+
+                const x = (keyInfo.pctX / 100) * width + 1;
+                const w = Math.max(4, (keyInfo.pctW / 100) * width - 2);
+
+                // Choose Color
+                let fillTop, fillBottom;
+                if (note.hit) {
+                    fillTop = 'rgba(56, 189, 248, 0.25)';
+                    fillBottom = 'rgba(14, 165, 233, 0.15)';
+                } else if (note.missed) {
+                    fillTop = 'rgba(248, 113, 113, 0.45)';
+                    fillBottom = 'rgba(220, 38, 38, 0.35)';
+                } else if (keyInfo.isBlack) {
+                    fillTop = '#a78bfa';
+                    fillBottom = '#6366f1';
+                } else {
+                    fillTop = '#38bdf8';
+                    fillBottom = '#0284c7';
+                }
+
+                const grad = ctx.createLinearGradient(0, topY, 0, bottomY);
+                grad.addColorStop(0, fillTop);
+                grad.addColorStop(1, fillBottom);
+
+                // Draw Rounded Tile
+                ctx.fillStyle = grad;
+                roundRect(ctx, x, topY, w, noteHeight, 7);
+                ctx.fill();
+
+                // Glossy top edge
+                if (!note.hit) {
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+                    roundRect(ctx, x + 2, topY + 2, Math.max(2, w - 4), Math.min(8, noteHeight * 0.25), 4);
+                    ctx.fill();
+                }
+
+                // Draw note name inside tile if wide enough
+                if (w >= 20 && noteHeight >= 22 && !note.hit) {
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = 'bold 11px Inter, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(note.name, x + w / 2, bottomY - 6);
+                }
+            }
+
+            // Draw Hit Line
+            ctx.fillStyle = state.waitingForMidis.size > 0 ? '#facc15' : '#38bdf8';
+            ctx.shadowColor = state.waitingForMidis.size > 0 ? '#facc15' : '#38bdf8';
+            ctx.shadowBlur = 12;
+            ctx.fillRect(0, hitLineY - 2, width, 4);
+            ctx.shadowBlur = 0;
+
+            requestAnimationFrame(drawFrame);
+        }
+
+        function roundRect(ctx, x, y, w, h, r) {
+            ctx.beginPath();
+            ctx.moveTo(x + r, y);
+            ctx.arcTo(x + w, y, x + w, y + h, r);
+            ctx.arcTo(x + w, y + h, x, y + h, r);
+            ctx.arcTo(x, y + h, x, y, r);
+            ctx.arcTo(x, y, x + w, y, r);
+            ctx.closePath();
+        }
+
+        /**
+         * =====================================================================
+         * 9. UI HELPERS & EVENT LISTENERS
+         * =====================================================================
+         */
+        let toastTimer = null;
+        function showToast(msg) {
+            statusToast.textContent = msg;
+            statusToast.style.opacity = '1';
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => { statusToast.style.opacity = '0'; }, 2800);
+        }
+
+        let feedbackTimer = null;
+        function showFeedback(text, color) {
+            feedbackBadge.textContent = text;
+            feedbackBadge.style.color = color;
+            feedbackBadge.style.opacity = '1';
+            feedbackBadge.style.transform = 'translate(-50%, -10px) scale(1.1)';
+            clearTimeout(feedbackTimer);
+            feedbackTimer = setTimeout(() => {
+                feedbackBadge.style.opacity = '0';
+                feedbackBadge.style.transform = 'translate(-50%, 0) scale(0.95)';
+            }, 350);
+        }
+
+        function updateScoreUI() {
+            scoreDisplay.textContent = state.score;
+            comboDisplay.textContent = `${state.combo}x`;
+        }
+
+        function updatePlayButtonUI() {
+            playIcon.textContent = state.isPlaying ? '⏸' : '▶';
+            playText.textContent = state.isPlaying ? 'השהה' : 'נגן';
+        }
+
+        songSelect.addEventListener('change', () => {
+            const p = PRESETS[songSelect.value];
+            if (p) loadSong(p.getNotes(), p.title);
+        });
+
+        playPauseBtn.addEventListener('click', async () => {
+            await initAudio();
+            if (state.currentTime >= state.songDuration) {
+                resetSong();
+            }
+            state.isPlaying = !state.isPlaying;
+            updatePlayButtonUI();
+        });
+
+        modeToggleBtn.addEventListener('click', () => {
+            state.waitMode = !state.waitMode;
+            modeIcon.textContent = state.waitMode ? '🎓' : '🎯';
+            modeText.textContent = state.waitMode ? 'מצב לימוד (Wait)' : 'מצב משחק (Play)';
+            showToast(state.waitMode ? 'מצב לימוד: התווים יחכו שתלחץ על הקליד הנכון' : 'מצב משחק: התווים זורמים בקצב השיר');
+        });
+
+        speedSelect.addEventListener('change', () => {
+            state.playbackRate = parseFloat(speedSelect.value);
+            showToast(`מהירות הוגדרה ל-${state.playbackRate}x`);
+        });
+
+        function resetSong() {
+            state.currentTime = 0;
+            state.score = 0;
+            state.combo = 0;
+            state.waitingForMidis.clear();
+            state.notes.forEach(n => { n.hit = false; n.missed = false; });
+            updateScoreUI();
+        }
+
+        resetBtn.addEventListener('click', () => {
+            resetSong();
+            showToast('השיר אופס להתחלה');
+        });
+
+        // Start App on Load
+        window.onload = () => {
+            loadSong(PRESETS.ode.getNotes(), PRESETS.ode.title);
+            requestAnimationFrame(drawFrame);
+        };
+    </script>
+</body>
+</html>
+```
