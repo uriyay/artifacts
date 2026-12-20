@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>חיית הפיקסלים</title>
+<meta name="claude:search" content="משחק חיית מחמד וירטואלית בגרפיקת פיקסלים. מאכילים, משחקים, מנקים ושולחים לישון חיית מחמד וירטואלית שבוקעת מביצה וגדלה. נראה כמו מכשיר צעצוע רטרו עם מסך ירקרק. דומה למשחקי חיות מחמד וירטואליות רטרו.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f3e3c3;--shell:#3aa6a0;--shell-d:#1f6b67;--ink:#2b1d14;--off:#c9b99a;--btn:#fff4d6;--text:#2b1d14;--lcd:#cfe8c8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1722;--shell:#2b807b;--shell-d:#16504d;--ink:#f1e6d0;--off:#4a3f55;--btn:#3a2f45;--text:#f1e6d0}}
+:root[data-theme="dark"]{--bg:#1c1722;--shell:#2b807b;--shell-d:#16504d;--ink:#f1e6d0;--off:#4a3f55;--btn:#3a2f45;--text:#f1e6d0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Heebo","Arial Hebrew",system-ui,sans-serif;min-height:100vh;display:flex;justify-content:center;align-items:center;padding:16px}
+.dev{width:100%;max-width:360px;background:var(--shell);border:4px solid var(--shell-d);border-radius:28px;padding:20px 20px 24px;box-shadow:0 8px 0 var(--shell-d),0 0 0 4px #0003}
+.top{display:flex;justify-content:space-between;align-items:center;font-weight:800;color:#fff;font-size:15px;margin:0 6px 10px}
+.screen{background:var(--lcd);border:4px solid #3a2a1a;border-radius:10px;padding:6px;box-shadow:inset 0 0 0 3px #0002}
+canvas{display:block;width:100%;aspect-ratio:1;image-rendering:pixelated;image-rendering:crisp-edges}
+.msg{margin:10px 0 0;min-height:22px;text-align:center;font-weight:700;font-size:15px;color:#fff}
+.bars{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin:10px 4px 14px}
+.bar{display:flex;flex-direction:column;gap:3px;color:#fff;font-size:12px;font-weight:700}
+.seg{display:grid;grid-template-columns:repeat(10,1fr);gap:2px}
+.seg i{height:8px;background:#0004}
+.seg i.on{background:var(--c)}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;font-weight:800;font-size:16px;padding:12px 6px;background:var(--btn);color:var(--text);border:3px solid #3a2a1a;border-radius:6px;box-shadow:0 4px 0 #3a2a1a;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #3a2a1a}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+button[disabled]{opacity:.5}
+#reset{grid-column:1/-1;display:none;background:#ffd84a;color:#2b1d14}
+</style>
+</head>
+<body>
+<main class="dev">
+  <div class="top"><span id="stage">ביצה</span><span id="age">גיל: 0 דק׳</span></div>
+  <div class="screen"><canvas id="c"></canvas></div>
+  <p class="msg" id="msg" aria-live="polite">יש כאן ביצה...</p>
+  <div class="bars" id="bars"></div>
+  <div class="btns">
+    <button id="feed">האכל</button>
+    <button id="play">שחק</button>
+    <button id="clean">נקה</button>
+    <button id="sleep">שינה</button>
+    <button id="reset">ביצה חדשה</button>
+  </div>
+</main>
+<script>
+const SZ=48,EGG=15,BABY=150,KID=480;
+const cv=document.getElementById('c'),g=cv.getContext('2d');cv.width=cv.height=SZ;
+function fresh(){return{age:0,hunger:80,fun:80,energy:80,clean:90,health:100,poops:0,sleeping:false,dead:false,last:Date.now()}}
+let st=fresh(),fx=null,msgT='',msgUntil=0,tick=0;
+try{const j=localStorage.getItem('tama_pixel_v1');if(j){st=Object.assign(fresh(),JSON.parse(j))}}catch(e){}
+const cl=v=>Math.max(0,Math.min(100,v));
+function stage(){return st.age<EGG?0:st.age<BABY?1:st.age<KID?2:3}
+const SN=['ביצה','תינוק','ילד','בוגר'];
+function step(dt){
+  st.age+=dt;
+  if(st.dead||stage()===0)return;
+  const sl=st.sleeping;
+  st.hunger=cl(st.hunger-dt*(sl?.07:.2));
+  st.fun=cl(st.fun-dt*(sl?.03:.15));
+  st.clean=cl(st.clean-dt*(.05+st.poops*.12));
+  st.energy=cl(st.energy+dt*(sl?1.1:-.1));
+  if(sl&&st.energy>=100)st.sleeping=false;
+  if(!sl&&st.poops<3&&Math.random()<dt/80)st.poops++;
+  const z=[st.hunger,st.fun,st.clean,st.energy].filter(v=>v<=0).length;
+  if(z)st.health-=dt*.6*z;
+  else if(Math.min(st.hunger,st.fun,st.clean,st.energy)>30)st.health=cl(st.health+dt*.2);
+  if(st.health<=0){st.health=0;st.dead=true;st.sleeping=false}
+}
+// offline catch-up, gentle: pet never dies while you are away
+{const away=Math.min((Date.now()-st.last)/1000,1800);
+ if(away>5&&!st.dead){let t=0;while(t<away){step(Math.min(10,away-t));t+=10}
+  st.dead=false;st.health=Math.max(st.health,25);}
+}
+function save(){st.last=Date.now();try{localStorage.setItem('tama_pixel_v1',JSON.stringify(st))}catch(e){}}
+
+// ---- drawing ----
+function px(x,y,w,h,c){g.fillStyle=c;g.fillRect(Math.round(x),Math.round(y),w||1,h||1)}
+function ell(cx,cy,rx,ry,c){for(let y=Math.floor(cy-ry);y<=cy+ry;y++)for(let x=Math.floor(cx-rx);x<=cx+rx;x++)if(((x-cx)/rx)**2+((y-cy)/ry)**2<=1)px(x,y,1,1,c)}
+const INK='#3a2a1a';
+function pat(rows,x,y,c){rows.forEach((r,j)=>[...r].forEach((ch,i)=>{if(ch==='1')px(x+i,y+j,1,1,c)}))}
+function bg(){
+  px(0,0,SZ,SZ,'#cfe8c8');
+  px(0,38,SZ,10,'#a7c98f');
+  for(let x=0;x<SZ;x+=4)px(x+((x/4)%2?0:2),40,2,1,'#8fb577');
+  px(0,38,SZ,1,'#7aa263');
+  // window
+  px(3,4,10,10,INK);px(4,5,8,8,'#bfe3f5');px(8,5,1,8,INK);px(4,9,8,1,INK);
+}
+function pet(t){
+  const s=stage(),bounce=(tick%10<5)?0:1;
+  const blink=(tick%34)===0;
+  if(s===0){
+    const wob=st.age>EGG-5?((tick%4<2)?-1:1):0;
+    const cx=24+wob,cy=28;
+    ell(cx,cy,10,12,INK);ell(cx,cy,9,11,'#fff4e0');
+    [[20,22],[28,26],[22,33],[27,20],[18,29]].forEach(p=>px(p[0]+wob,p[1],2,2,'#ff9ec4'));
+    return;
+  }
+  const dims=[0,[8,7],[11,10],[14,12]][s];
+  const col=st.dead?'#a8a8a8':['','#ff9ec4','#ffc857','#7bd88f'][s];
+  const hi=st.dead?'#c4c4c4':['','#ffc4dc','#ffe099','#b4efc0'][s];
+  const rx=dims[0],ry=dims[1];
+  let jump=fx&&fx.k==='ball'?Math.abs(Math.sin((Date.now()-fx.t)/160))*5:0;
+  const cx=24,cy=Math.round(37-ry-(st.sleeping||st.dead?0:bounce)-jump);
+  if(s===3){ // ears
+    [[-1],[1]].forEach(d=>{const ex=cx+d[0]*(rx-3);ell(ex,cy-ry+1,3,4,INK);ell(ex,cy-ry+1,2,3,col)});
+  }
+  ell(cx,cy,rx+1,ry+1,INK);ell(cx,cy,rx,ry,col);
+  ell(cx-rx*.35,cy-ry*.35,rx*.35,ry*.25,hi);
+  if(s>=2){px(cx-rx+1,cy+ry-1,3,2,INK);px(cx+rx-3,cy+ry-1,3,2,INK)} // feet
+  const ey=Math.round(cy-ry*.15),ed=Math.round(rx*.4);
+  const mood=Math.min(st.hunger,st.fun,st.clean,st.energy);
+  if(st.dead){
+    [-1,1].forEach(d=>{const x=cx+d*ed;pat(['101','010','101'],x-1,ey-1,INK)});
+    px(cx-2,ey+5,5,1,INK);
+  }else if(st.sleeping){
+    [-1,1].forEach(d=>px(cx+d*ed-1,ey,3,1,INK));
+    px(cx-1,ey+5,3,1,INK);
+    const z=(tick%20<10)?0:-2;pat(['111','001','010','111'],cx+rx-1,cy-ry-6+z,INK);
+  }else{
+    [-1,1].forEach(d=>{const x=cx+d*ed;if(blink)px(x-1,ey+1,3,1,INK);else px(x-1,ey,2,2,INK)});
+    px(cx-ed-2,ey+3,2,1,'#ff7fa8');px(cx+ed+1,ey+3,2,1,'#ff7fa8');
+    const my=ey+5;
+    if(fx&&fx.k==='food'){px(cx-1,my,3,2,INK)}
+    else if(mood>55)pat(['10001','01110'],cx-2,my,INK);
+    else if(mood>25)px(cx-1,my+1,3,1,INK);
+    else {pat(['01110','10001'],cx-2,my,INK);px(cx+ed+1,ey+4,1,3,'#5aa9e6')}
+  }
+  // sick marker
+  if(!st.dead&&st.health<40&&tick%10<5)pat(['1','1','1','0','1'],cx+rx+2,cy-ry,'#d33');
+}
+function effects(){
+  if(!fx)return;const e=(Date.now()-fx.t)/1000;
+  if(e>1.4){fx=null;return}
+  if(fx.k==='heart'){const y=18-e*8;pat(['01010','11111','01110','00100'],30,y,'#e8364f');pat(['01010','11111','01110','00100'],14,y+4,'#e8364f')}
+  if(fx.k==='food'){const p=Math.min(1,e/.8);if(p<1){const x=40-p*16,y=22+p*0;px(x,y,4,4,'#d33');px(x+1,y-1,1,1,'#3a8f3a')}}
+  if(fx.k==='ball'){const bx=8+((e*20)%32),by=34-Math.abs(Math.sin(e*6))*10;ell(bx,by,2,2,'#3a6fd8');px(bx-1,by-1,1,1,'#fff')}
+  if(fx.k==='bubble'){for(let i=0;i<7;i++){const bx=10+i*5,by=36-((e*14+i*5)%30);ell(bx,by,2,2,'#e6f6ff');px(bx-1,by-1,1,1,'#8fc8ee')}}
+}
+function poops(){
+  const spots=[[6,36],[38,37],[31,38]];
+  for(let i=0;i<st.poops;i++){const [x,y]=spots[i];px(x,y+3,6,2,'#6b4423');px(x+1,y+1,4,2,'#8a5a2e');px(x+2,y-1,2,2,'#8a5a2e');if(tick%10<5)px(x+5,y-2,1,2,'#9bbf80')}
+}
+function draw(){
+  bg();pet();poops();effects();
+  if(st.sleeping){g.fillStyle='rgba(20,20,70,.5)';g.fillRect(0,0,SZ,SZ)}
+}
+// ---- ui ----
+const BARS=[['חשק לאכול','hunger','#ff9b3d'],['כיף','fun','#ff6fa0'],['אנרגיה','energy','#ffe24a'],['ניקיון','clean','#5aa9e6'],['בריאות','health','#e8364f']];
+const barsEl=document.getElementById('bars');
+barsEl.innerHTML=BARS.map(b=>`<div class="bar"><span>${b[0]}</span><div class="seg" style="--c:${b[2]}" data-k="${b[1]}">${'<i></i>'.repeat(10)}</div></div>`).join('');
+function ui(){
+  barsEl.querySelectorAll('.seg').forEach(s=>{const v=st[s.dataset.k];[...s.children].forEach((i,n)=>i.className=n<Math.ceil(v/10)?'on':'')});
+  document.getElementById('stage').textContent=st.dead?'נפטר':SN[stage()];
+  document.getElementById('age').textContent='גיל: '+Math.floor(st.age/60)+' דק׳';
+  let m='הכול טוב!';
+  if(Date.now()<msgUntil)m=msgT;
+  else if(st.dead)m='הטמגוצ’י שלך הלך לגן עדן של חיות.';
+  else if(stage()===0)m=st.age>EGG-5?'משהו קורה בביצה...':'יש כאן ביצה...';
+  else if(st.sleeping)m='ששש... ישן';
+  else if(st.health<40)m='אני לא מרגיש טוב...';
+  else if(st.hunger<25)m='אני רעב!';
+  else if(st.poops>0||st.clean<25)m='מלוכלך פה!';
+  else if(st.energy<20)m='אני עייף';
+  else if(st.fun<25)m='משעמם לי';
+  document.getElementById('msg').textContent=m;
+  const dis=st.dead||stage()===0;
+  ['feed','play','clean','sleep'].forEach(id=>document.getElementById(id).disabled=dis);
+  document.getElementById('sleep').textContent=st.sleeping?'להעיר':'שינה';
+  document.getElementById('reset').style.display=st.dead?'block':'none';
+}
+function say(t){msgT=t;msgUntil=Date.now()+2200}
+function act(k){if(st.dead||stage()===0)return;fx={k,t:Date.now()}}
+document.getElementById('feed').onclick=()=>{
+  if(st.sleeping){say('הוא ישן, אי אפשר להאכיל');return}
+  if(st.hunger>92){say('אני שבע!');return}
+  st.hunger=cl(st.hunger+32);st.clean=cl(st.clean-3);act('food');say('נאם נאם!');ui()};
+document.getElementById('play').onclick=()=>{
+  if(st.sleeping){say('שששש, הוא ישן');return}
+  if(st.energy<15){say('אני עייף מדי לשחק');return}
+  st.fun=cl(st.fun+30);st.energy=cl(st.energy-12);st.hunger=cl(st.hunger-5);act('ball');say('איזה כיף!');ui()};
+document.getElementById('clean').onclick=()=>{
+  if(st.sleeping){say('הוא ישן, נקי מספיק');return}
+  st.poops=0;st.clean=100;act('bubble');say('נקי ומבריק!');ui()};
+document.getElementById('sleep').onclick=()=>{
+  if(st.sleeping){st.sleeping=false;ui();return}
+  if(st.energy>90){say('אני לא עייף עכשיו');return}
+  st.sleeping=true;ui()};
+document.getElementById('reset').onclick=()=>{st=fresh();fx=null;save();ui()};
+let lastStage=stage();
+setInterval(()=>{
+  tick++;step(.1);
+  const s=stage();if(s!==lastStage){if(s>0&&lastStage===0){fx={k:'heart',t:Date.now()};say('בקע! שלום עולם!')}else if(s>lastStage)say('התבגר!');lastStage=s}
+  draw();if(tick%5===0)ui();if(tick%50===0)save();
+},100);
+window.addEventListener('pagehide',save);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+cv.onclick=()=>{if(!st.dead&&stage()>0&&!st.sleeping){fx={k:'heart',t:Date.now()};st.fun=cl(st.fun+2)}};
+draw();ui();
+</script>
+</body>
+</html>
