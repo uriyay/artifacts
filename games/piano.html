@@ -301,6 +301,250 @@
 
         /**
          * =====================================================================
+         * 2. AUDIO ENGINE (Clean Piano Only + WAV Export)
+         * =====================================================================
+         */
+        async function initAudio() {
+            if (state.audioReady) return;
+            await Tone.start();
+            state.synth = new Tone.PolySynth(Tone.Synth, {
+                oscillator: { type: 'triangle' },
+                envelope: {
+                    attack: 0.008,
+                    decay: 0.2,
+                    sustain: 0.25,
+                    release: 0.8
+                }
+            }).toDestination();
+            state.synth.volume.value = -6;
+            state.audioReady = true;
+        }
+
+        function playTone(midi, duration = 0.5) {
+            if (!state.synth) return;
+            const freq = Tone.Frequency(midi, 'midi').toFrequency();
+            state.synth.triggerAttackRelease(freq, duration);
+
+            if (state.isRecording) {
+                const relTime = (performance.now() - state.recordStartTime) / 1000;
+                state.recordedEvents.push({ midi, time: relTime, duration });
+            }
+        }
+
+        function audioBufferToWav(buffer) {
+            const numOfChan = buffer.numberOfChannels;
+            const length = buffer.length * numOfChan * 2 + 44;
+            const out = new ArrayBuffer(length);
+            const view = new DataView(out);
+            const channels = [];
+            let sample = 0;
+            let offset = 0;
+            let pos = 0;
+
+            const setUint16 = (data) => { view.setUint16(pos, data, true); pos += 2; };
+            const setUint32 = (data) => { view.setUint32(pos, data, true); pos += 4; };
+
+            setUint32(0x46464952); // "RIFF"
+            setUint32(length - 8);
+            setUint32(0x45564157); // "WAVE"
+            setUint32(0x20746d66); // "fmt "
+            setUint32(16);
+            setUint16(1); // PCM
+            setUint16(numOfChan);
+            setUint32(buffer.sampleRate);
+            setUint32(buffer.sampleRate * 2 * numOfChan);
+            setUint16(numOfChan * 2);
+            setUint16(16);
+            setUint32(0x61746164); // "data"
+            setUint32(length - pos - 4);
+
+            for (let i = 0; i < buffer.numberOfChannels; i++) {
+                channels.push(buffer.getChannelData(i));
+            }
+            while (pos < length) {
+                for (let i = 0; i < numOfChan; i++) {
+                    sample = Math.max(-1, Math.min(1, channels[i][offset]));
+                    sample = (sample < 0 ? sample * 0x8000 : sample * 0x7FFF) | 0;
+                    view.setInt16(pos, sample, true);
+                    pos += 2;
+                }
+                offset++;
+            }
+            return new Blob([out], { type: 'audio/wav' });
+        }
+
+        async function exportRecordingAsWav() {
+            if (state.recordedEvents.length === 0) {
+                showToast('לא הוקלטו תווים');
+                return;
+            }
+            const lastEvent = state.recordedEvents[state.recordedEvents.length - 1];
+            const totalDuration = lastEvent.time + lastEvent.duration + 1.0;
+            const sampleRate = 44100;
+            const offlineCtx = new OfflineAudioContext(1, Math.ceil(totalDuration * sampleRate), sampleRate);
+
+            for (const ev of state.recordedEvents) {
+                const osc = offlineCtx.createOscillator();
+                const gain = offlineCtx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(Tone.Frequency(ev.midi, 'midi').toFrequency(), ev.time);
+                gain.gain.setValueAtTime(0.001, ev.time);
+                gain.gain.exponentialRampToValueAtTime(0.35, ev.time + 0.01);
+                gain.gain.exponentialRampToValueAtTime(0.001, ev.time + ev.duration + 0.5);
+                osc.connect(gain);
+                gain.connect(offlineCtx.destination);
+                osc.start(ev.time);
+                osc.stop(ev.time + ev.duration + 0.55);
+            }
+
+            const renderedBuffer = await offlineCtx.startRendering();
+            const wavBlob = audioBufferToWav(renderedBuffer);
+            const url = URL.createObjectURL(wavBlob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `piano-recording-${Date.now()}.wav`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('קובץ ה-WAV הורד בהצלחה!');
+        }
+
+        /**
+         * =====================================================================
+         * 3. NOTE HELPERS & BUILT-IN PRESET SONGS
+         * =====================================================================
+         */
+        const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        function midiToName(midi) {
+            const octave = Math.floor(midi / 12) - 1;
+            return NOTE_NAMES[midi % 12] + octave;
+        }
+        function isBlackKey(midi) {
+            const n = midi % 12;
+            return n === 1 || n === 3 || n === 6 || n === 8 || n === 10;
+        }
+
+        function buildSongNotes(rawNotes, tempo = 120) {
+            const beatSec = 60 / tempo;
+            let cursor = state.leadInTime;
+            return rawNotes.map(n => {
+                const dur = n.d * beatSec;
+                const item = {
+                    midi: n.m,
+                    name: midiToName(n.m),
+                    time: cursor,
+                    duration: dur * 0.9,
+                    hit: false,
+                    missed: false
+                };
+                cursor += dur;
+                return item;
+            });
+        }
+
+        const PRESETS = {
+            ode: {
+                title: 'Ode to Joy - בטהובן',
+                getNotes: () => buildSongNotes([
+                    { m: 64, d: 1 }, { m: 64, d: 1 }, { m: 65, d: 1 }, { m: 67, d: 1 },
+                    { m: 67, d: 1 }, { m: 65, d: 1 }, { m: 64, d: 1 }, { m: 62, d: 1 },
+                    { m: 60, d: 1 }, { m: 60, d: 1 }, { m: 62, d: 1 }, { m: 64, d: 1 },
+                    { m: 64, d: 1.5 }, { m: 62, d: 0.5 }, { m: 62, d: 2 },
+                    { m: 64, d: 1 }, { m: 64, d: 1 }, { m: 65, d: 1 }, { m: 67, d: 1 },
+                    { m: 67, d: 1 }, { m: 65, d: 1 }, { m: 64, d: 1 }, { m: 62, d: 1 },
+                    { m: 60, d: 1 }, { m: 60, d: 1 }, { m: 62, d: 1 }, { m: 64, d: 1 },
+                    { m: 62, d: 1.5 }, { m: 60, d: 0.5 }, { m: 60, d: 2 }
+                ], 120)
+            },
+            furelise: {
+                title: 'Für Elise - בטהובן',
+                getNotes: () => buildSongNotes([
+                    { m: 76, d: 0.5 }, { m: 75, d: 0.5 }, { m: 76, d: 0.5 }, { m: 75, d: 0.5 },
+                    { m: 76, d: 0.5 }, { m: 71, d: 0.5 }, { m: 74, d: 0.5 }, { m: 72, d: 0.5 },
+                    { m: 69, d: 1.5 }, { m: 60, d: 0.5 }, { m: 64, d: 0.5 }, { m: 69, d: 0.5 },
+                    { m: 71, d: 1.5 }, { m: 64, d: 0.5 }, { m: 68, d: 0.5 }, { m: 71, d: 0.5 },
+                    { m: 72, d: 1.5 }, { m: 64, d: 0.5 }, { m: 76, d: 0.5 }, { m: 75, d: 0.5 },
+                    { m: 76, d: 0.5 }, { m: 75, d: 0.5 }, { m: 76, d: 0.5 }, { m: 71, d: 0.5 },
+                    { m: 74, d: 0.5 }, { m: 72, d: 0.5 }, { m: 69, d: 2 }
+                ], 110)
+            },
+            twinkle: {
+                title: 'Twinkle Twinkle Little Star',
+                getNotes: () => buildSongNotes([
+                    { m: 60, d: 1 }, { m: 60, d: 1 }, { m: 67, d: 1 }, { m: 67, d: 1 },
+                    { m: 69, d: 1 }, { m: 69, d: 1 }, { m: 67, d: 2 },
+                    { m: 65, d: 1 }, { m: 65, d: 1 }, { m: 64, d: 1 }, { m: 64, d: 1 },
+                    { m: 62, d: 1 }, { m: 62, d: 1 }, { m: 60, d: 2 }
+                ], 105)
+            }
+        };
+
+        /**
+         * Adds a loaded JSON song to the preset dropdown and selects it.
+         */
+        let customSongCounter = 0;
+        function registerCustomSongInSelect(title, validNotes, tempo) {
+            const existingKey = Object.keys(PRESETS).find(
+                key => key.startsWith('custom_') && PRESETS[key].title === title
+            );
+            const key = existingKey || `custom_${++customSongCounter}`;
+
+            PRESETS[key] = {
+                title: title,
+                getNotes: () => buildSongNotes(validNotes, tempo)
+            };
+
+            let optionEl = songSelect.querySelector(`option[value="${key}"]`);
+            if (!optionEl) {
+                optionEl = document.createElement('option');
+                optionEl.value = key;
+                songSelect.appendChild(optionEl);
+            }
+            optionEl.textContent = `🎼 ${title}`;
+            songSelect.value = key;
+        }
+
+        /**
+         * Loads an array of note objects into the app and updates the keyboard range.
+         */
+        function loadSong(notesArr, title) {
+            state.isPlaying = false;
+            state.notes = notesArr.map(n => ({ ...n, hit: false, missed: false }));
+            state.currentTime = 0;
+            state.score = 0;
+            state.combo = 0;
+            state.waitingForMidis.clear();
+
+            if (notesArr.length > 0) {
+                let min = Infinity;
+                let max = -Infinity;
+                for (const n of notesArr) {
+                    if (n.midi < min) min = n.midi;
+                    if (n.midi > max) max = n.midi;
+                }
+                // Pad range slightly and snap to whole octave boundaries (C..C)
+                state.minMidi = Math.max(24, Math.floor((min - 1) / 12) * 12);
+                state.maxMidi = Math.min(96, Math.ceil((max + 1) / 12) * 12);
+                if (state.maxMidi - state.minMidi < 12) {
+                    state.maxMidi = Math.min(96, state.minMidi + 24);
+                }
+                const last = notesArr[notesArr.length - 1];
+                state.songDuration = last.time + last.duration + 1.5;
+            } else {
+                state.minMidi = 48;
+                state.maxMidi = 72;
+                state.songDuration = 0;
+            }
+
+            songTitleDisplay.textContent = title;
+            updateScoreUI();
+            updatePlayButtonUI();
+            renderPianoKeyboard();
+            resizeCanvas();
+            showToast(`נטען: ${title}`);
+        }
+
+        /**
+         * =====================================================================
          * 5. MIDI FILE UPLOAD PARSER (Removed)
          * =====================================================================
          */
@@ -729,7 +973,15 @@
 
         function parseAndLoadJsonSong(rawText) {
             try {
-                const data = JSON.parse(rawText);
+                // Clean up markdown fences and escaped brackets (e.g. \[ and \]) before parsing
+                let cleanedText = rawText
+                    .replace(/```json\s*/gi, '')
+                    .replace(/```/g, '')
+                    .replace(/\\\[/g, '[')
+                    .replace(/\\\]/g, ']')
+                    .trim();
+
+                const data = JSON.parse(cleanedText);
                 if (!data || !Array.isArray(data.notes) || data.notes.length === 0) {
                     showToast('פורמט JSON לא תקין: חסר מערך notes');
                     return false;
@@ -745,6 +997,7 @@
                     return false;
                 }
                 const built = buildSongNotes(validNotes, tempo);
+                registerCustomSongInSelect(title, validNotes, tempo);
                 loadSong(built, title);
                 return true;
             } catch (err) {
