@@ -1,3 +1,4 @@
+```html
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
@@ -74,51 +75,94 @@
             0%, 100% { opacity: 0.7; }
             50% { opacity: 1; }
         }
+
+        /* Rotate phone animation for portrait mode */
+        @keyframes rotatePhone {
+            0%, 15% { transform: rotate(0deg); }
+            45%, 70% { transform: rotate(-90deg); }
+            90%, 100% { transform: rotate(0deg); }
+        }
+        .animate-rotate-phone {
+            animation: rotatePhone 2.4s ease-in-out infinite;
+            transform-origin: center center;
+        }
+        #rotateOverlay {
+            display: none;
+        }
+        @media (orientation: portrait) and (max-width: 900px) {
+            #rotateOverlay {
+                display: flex;
+            }
+        }
     </style>
 </head>
-<body class="h-[100dvh] max-h-[100dvh] w-screen flex flex-col justify-between bg-slate-950 overflow-hidden">
+<body class="h-[calc(100dvh-44px)] max-h-[calc(100dvh-44px)] w-screen flex flex-col justify-between bg-slate-950 overflow-hidden">
+
+    <!-- Portrait Orientation Overlay -->
+    <div id="rotateOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center gap-5">
+        <div class="w-24 h-24 rounded-2xl bg-slate-900 border border-sky-500/30 shadow-xl shadow-sky-500/10 flex items-center justify-center">
+            <svg class="w-14 h-14 text-sky-400 animate-rotate-phone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="7" y="2" width="10" height="20" rx="2.2" ry="2.2"></rect>
+                <line x1="12" y1="18" x2="12.01" y2="18" stroke-width="2.5"></line>
+            </svg>
+        </div>
+        <div class="space-y-1.5">
+            <h2 class="text-xl font-extrabold text-white">סובב את המסך לרוחב</h2>
+            <p class="text-sm text-slate-300 max-w-xs leading-relaxed">
+                כדי לנגן בנוחות על הקלידים ולראות את כל התווים היורדים, מומלץ לסובב את המכשיר למצב רוחב (Landscape).
+            </p>
+        </div>
+    </div>
 
     <!-- Top Control Bar -->
-    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-3 py-1.5 flex flex-wrap items-center justify-between gap-1.5 z-20 shrink-0">
+    <header class="w-full bg-slate-900/90 backdrop-blur-md border-b border-slate-800 px-2.5 py-1 flex flex-wrap items-center justify-between gap-1 z-20 shrink-0">
         <!-- Logo & Title -->
-        <div class="flex items-center gap-2">
-            <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
-                <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+        <div class="flex items-center gap-1.5">
+            <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9 19V6l12-3v13M9 19c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zm12-3c0 1.105-1.343 2-3 2s-3-.895-3-2 1.343-2 3-2 3 .895 3 2zM9 10l12-3"/>
                 </svg>
             </div>
             <div>
-                <h1 class="text-sm sm:text-base font-extrabold tracking-tight leading-none text-white">Piano Tiles MIDI</h1>
-                <p class="text-[10px] text-slate-400 mt-0.5 truncate max-w-[140px] sm:max-w-[200px]" id="songTitleDisplay">בחר שיר או העלה קובץ MIDI</p>
+                <h1 class="text-xs sm:text-sm font-extrabold tracking-tight leading-none text-white">Piano Tiles MIDI</h1>
+                <p class="text-[9px] text-slate-400 leading-tight truncate max-w-[120px] sm:max-w-[180px]" id="songTitleDisplay">בחר שיר או העלה קובץ MIDI</p>
             </div>
         </div>
 
-        <!-- Controls: Preset Selector, Upload, Mode, Play -->
-        <div class="flex flex-wrap items-center gap-1.5">
+        <!-- Controls: Preset Selector, Upload, Record WAV, Mode, Play -->
+        <div class="flex flex-wrap items-center gap-1">
             <!-- Built-in Songs -->
-            <select id="songSelect" class="bg-slate-800 text-slate-100 text-xs font-medium rounded-lg px-2 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer">
-                <option value="ode">🎵 Ode to Joy (בטהובן)</option>
-                <option value="furelise">🎹 Für Elise - פתיחה (בטהובן)</option>
+            <select id="songSelect" class="bg-slate-800 text-slate-100 text-[11px] font-medium rounded-md px-1.5 py-1 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-500 cursor-pointer">
+                <option value="ode">🎵 Ode to Joy</option>
+                <option value="furelise">🎹 Für Elise</option>
                 <option value="twinkle">⭐ Twinkle Twinkle</option>
             </select>
 
-            <!-- Upload Local MIDI -->
-            <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-400 border border-sky-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                </svg>
-                <span>העלה MIDI</span>
-                <input type="file" id="midiFileInput" accept=".mid,.midi" class="hidden">
-            </label>
+            <!-- Paste Notes from Clipboard & Prompt Buttons -->
+            <button id="pasteNotesBtn" class="bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/40 text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1 transition" title="הדבק תווים (JSON) מהלוח">
+                <span>📋</span>
+                <span>הדבק תווים</span>
+            </button>
+
+            <button id="copyPromptBtn" class="bg-slate-800 hover:bg-slate-700 text-purple-300 border border-purple-500/40 text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1 transition" title="העתק פרומפט מוכן ל-AI ליצירת תווים ב-JSON">
+                <span>✨</span>
+                <span>פרומפט תווים</span>
+            </button>
+
+            <!-- Record & Download WAV Button -->
+            <button id="recordWavBtn" class="bg-slate-800 hover:bg-slate-700 text-rose-400 border border-rose-500/40 text-[11px] font-semibold px-2 py-1 rounded-md flex items-center gap-1 transition" title="הקלט והורד קובץ WAV">
+                <span id="recordDot" class="w-2 h-2 rounded-full bg-rose-500"></span>
+                <span id="recordText">הקלט WAV</span>
+            </button>
 
             <!-- Mode Toggle -->
-            <button id="modeToggleBtn" class="bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-500/40 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition flex items-center gap-1" title="מצב לימוד מחכה שתלחץ על הקליד הנכון">
+            <button id="modeToggleBtn" class="bg-indigo-950 hover:bg-indigo-900 text-indigo-300 border border-indigo-500/40 text-[11px] font-semibold px-2 py-1 rounded-md transition flex items-center gap-1" title="מצב לימוד מחכה שתלחץ על הקליד הנכון">
                 <span id="modeIcon">🎯</span>
-                <span id="modeText">מצב משחק (Play)</span>
+                <span id="modeText">משחק</span>
             </button>
 
             <!-- Speed Selector -->
-            <select id="speedSelect" class="bg-slate-800 text-slate-100 text-xs font-semibold rounded-lg px-2 py-1.5 border border-slate-700 focus:outline-none focus:ring-2 focus:ring-sky-500 cursor-pointer" title="מהירות השיר">
+            <select id="speedSelect" class="bg-slate-800 text-slate-100 text-[11px] font-semibold rounded-md px-1.5 py-1 border border-slate-700 focus:outline-none focus:ring-1 focus:ring-sky-500 cursor-pointer" title="מהירות השיר">
                 <option value="0.5">🐢 0.5x</option>
                 <option value="0.75" selected>🚶 0.75x</option>
                 <option value="1">⚡ 1.0x</option>
@@ -126,13 +170,13 @@
             </select>
 
             <!-- Play / Pause Button -->
-            <button id="playPauseBtn" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg shadow-lg shadow-sky-500/25 transition flex items-center gap-1">
+            <button id="playPauseBtn" class="bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-[11px] font-bold px-2.5 py-1 rounded-md shadow-md shadow-sky-500/20 transition flex items-center gap-1">
                 <span id="playIcon">▶</span>
                 <span id="playText">נגן</span>
             </button>
 
             <!-- Reset Button -->
-            <button id="resetBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1.5 rounded-lg border border-slate-700 transition" title="התחל מחדש">
+            <button id="resetBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 p-1 rounded-md border border-slate-700 transition" title="התחל מחדש">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                 </svg>
@@ -140,12 +184,12 @@
         </div>
 
         <!-- Score & Streak Badges -->
-        <div class="hidden md:flex items-center gap-2 text-xs font-bold">
-            <div class="bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1">
+        <div class="hidden lg:flex items-center gap-1.5 text-[11px] font-bold">
+            <div class="bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded-md flex items-center gap-1">
                 <span class="text-slate-400">ניקוד:</span>
                 <span id="scoreDisplay" class="text-sky-400">0</span>
             </div>
-            <div class="bg-slate-800/80 border border-slate-700 px-2.5 py-1 rounded-lg flex items-center gap-1">
+            <div class="bg-slate-800/80 border border-slate-700 px-2 py-0.5 rounded-md flex items-center gap-1">
                 <span class="text-slate-400">רצף:</span>
                 <span id="comboDisplay" class="text-amber-400">0x</span>
             </div>
@@ -166,10 +210,35 @@
     </main>
 
     <!-- Virtual Piano Keyboard Container -->
-    <footer id="pianoWrapper" class="relative w-full h-24 sm:h-28 md:h-32 bg-slate-900 border-t-4 border-slate-800 shrink-0 flex flex-col">
+    <footer id="pianoWrapper" class="relative w-full h-20 sm:h-24 md:h-28 max-h-[26vh] bg-slate-900 border-t-4 border-slate-800 shrink-0 flex flex-col">
         <!-- Keys are rendered dynamically here using JS -->
         <div id="pianoKeys" class="relative w-full h-full flex" dir="ltr"></div>
     </footer>
+
+    <!-- JSON Import Modal -->
+    <div id="jsonModal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-3">
+        <div class="bg-slate-900 border border-slate-700 rounded-xl shadow-2xl w-full max-w-lg p-4 flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-white">טעינת שיר מ-JSON</h2>
+                <button id="closeJsonModalBtn" class="text-slate-400 hover:text-white text-lg leading-none px-1">&times;</button>
+            </div>
+            <p class="text-[11px] text-slate-300 leading-relaxed">
+                הדבק כאן JSON של שיר או בחר קובץ <code class="text-emerald-400">.json</code> מהמכשיר.
+                אפשר להשתמש בכפתור <strong>פרומפט</strong> כדי לבקש מ-AI ליצור לך שיר בפורמט הזה.
+            </p>
+            <textarea id="jsonTextarea" rows="8" dir="ltr" placeholder='{"title": "My Song", "tempo": 120, "notes": [{"m": 60, "d": 1}, {"m": 64, "d": 1}]}' class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs font-mono text-emerald-300 focus:outline-none focus:ring-1 focus:ring-emerald-500 resize-none"></textarea>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-300 border border-sky-500/30 text-xs font-semibold px-3 py-1.5 rounded-lg transition">
+                    בחר קובץ .json
+                    <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden">
+                </label>
+                <div class="flex items-center gap-2">
+                    <button id="cancelJsonBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold px-3 py-1.5 rounded-lg transition">ביטול</button>
+                    <button id="loadJsonConfirmBtn" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-1.5 rounded-lg transition">טען שיר</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <script>
         /**
@@ -194,7 +263,9 @@
             activeKeys: new Set(), // Currently pressed MIDI keys
             songDuration: 0,
             synth: null,
-            audioReady: false
+            audioReady: false,
+            isRecording: false,
+            recordedEvents: []     // Stores { midi, time, duration } for WAV export
         };
 
         // DOM Elements
@@ -203,15 +274,25 @@
         const canvasContainer = document.getElementById('canvasContainer');
         const pianoKeysEl = document.getElementById('pianoKeys');
         const songSelect = document.getElementById('songSelect');
-        const midiFileInput = document.getElementById('midiFileInput');
         const playPauseBtn = document.getElementById('playPauseBtn');
         const playIcon = document.getElementById('playIcon');
         const playText = document.getElementById('playText');
         const modeToggleBtn = document.getElementById('modeToggleBtn');
         const modeIcon = document.getElementById('modeIcon');
         const modeText = document.getElementById('modeText');
+        const recordWavBtn = document.getElementById('recordWavBtn');
+        const recordDot = document.getElementById('recordDot');
+        const recordText = document.getElementById('recordText');
         const speedSelect = document.getElementById('speedSelect');
         const resetBtn = document.getElementById('resetBtn');
+        const pasteNotesBtn = document.getElementById('pasteNotesBtn');
+        const copyPromptBtn = document.getElementById('copyPromptBtn');
+        const jsonModal = document.getElementById('jsonModal');
+        const closeJsonModalBtn = document.getElementById('closeJsonModalBtn');
+        const cancelJsonBtn = document.getElementById('cancelJsonBtn');
+        const loadJsonConfirmBtn = document.getElementById('loadJsonConfirmBtn');
+        const jsonTextarea = document.getElementById('jsonTextarea');
+        const jsonFileInput = document.getElementById('jsonFileInput');
         const scoreDisplay = document.getElementById('scoreDisplay');
         const comboDisplay = document.getElementById('comboDisplay');
         const songTitleDisplay = document.getElementById('songTitleDisplay');
@@ -220,189 +301,9 @@
 
         /**
          * =====================================================================
-         * 2. AUDIO ENGINE (Simple Piano Synth)
+         * 5. MIDI FILE UPLOAD PARSER (Removed)
          * =====================================================================
          */
-        async function initAudio() {
-            if (state.audioReady) return;
-            await Tone.start();
-
-            state.synth = new Tone.PolySynth(Tone.Synth, {
-                oscillator: { type: 'triangle' },
-                envelope: { attack: 0.01, decay: 0.3, sustain: 0.2, release: 0.8 }
-            }).toDestination();
-            state.synth.volume.value = -6;
-
-            state.audioReady = true;
-        }
-
-        function playTone(midiNumber, duration = 0.4) {
-            if (!state.audioReady || !state.synth) return;
-            try {
-                const freq = Tone.Frequency(midiNumber, 'midi').toFrequency();
-                state.synth.triggerAttackRelease(freq, duration);
-            } catch (e) {
-                console.warn('Audio error:', e);
-            }
-        }
-
-        /**
-         * =====================================================================
-         * 3. BUILT-IN PRESET SONGS (MIDI Numbers & Timing)
-         * =====================================================================
-         */
-        const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-        function midiToName(midi) {
-            const octave = Math.floor(midi / 12) - 1;
-            return NOTE_NAMES[midi % 12] + octave;
-        }
-        function isBlackKey(midi) {
-            const n = midi % 12;
-            return n === 1 || n === 3 || n === 6 || n === 8 || n === 10;
-        }
-
-        function buildSongNotes(sequence, tempoBpm = 120) {
-            const beatSec = 60 / tempoBpm;
-            let cursor = 0;
-            return sequence.map(item => {
-                const note = {
-                    midi: item.m,
-                    name: midiToName(item.m),
-                    time: cursor + state.leadInTime,
-                    duration: (item.d || 1) * beatSec * 0.9,
-                    hit: false,
-                    missed: false
-                };
-                cursor += (item.d || 1) * beatSec;
-                return note;
-            });
-        }
-
-        const PRESETS = {
-            ode: {
-                title: 'Ode to Joy - בטהובן',
-                getNotes: () => buildSongNotes([
-                    {m:64,d:1},{m:64,d:1},{m:65,d:1},{m:67,d:1},
-                    {m:67,d:1},{m:65,d:1},{m:64,d:1},{m:62,d:1},
-                    {m:60,d:1},{m:60,d:1},{m:62,d:1},{m:64,d:1},
-                    {m:64,d:1.5},{m:62,d:0.5},{m:62,d:2},
-                    {m:64,d:1},{m:64,d:1},{m:65,d:1},{m:67,d:1},
-                    {m:67,d:1},{m:65,d:1},{m:64,d:1},{m:62,d:1},
-                    {m:60,d:1},{m:60,d:1},{m:62,d:1},{m:64,d:1},
-                    {m:62,d:1.5},{m:60,d:0.5},{m:60,d:2}
-                ], 125)
-            },
-            furelise: {
-                title: 'Für Elise (פתיחה) - בטהובן',
-                getNotes: () => buildSongNotes([
-                    {m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:71,d:0.5},{m:74,d:0.5},{m:72,d:0.5},{m:69,d:1.5},
-                    {m:60,d:0.5},{m:64,d:0.5},{m:69,d:0.5},{m:71,d:1.5},
-                    {m:64,d:0.5},{m:68,d:0.5},{m:71,d:0.5},{m:72,d:1.5},
-                    {m:64,d:0.5},{m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:75,d:0.5},{m:76,d:0.5},{m:71,d:0.5},{m:74,d:0.5},{m:72,d:0.5},{m:69,d:2}
-                ], 110)
-            },
-            twinkle: {
-                title: 'Twinkle Twinkle Little Star',
-                getNotes: () => buildSongNotes([
-                    {m:60,d:1},{m:60,d:1},{m:67,d:1},{m:67,d:1},{m:69,d:1},{m:69,d:1},{m:67,d:2},
-                    {m:65,d:1},{m:65,d:1},{m:64,d:1},{m:64,d:1},{m:62,d:1},{m:62,d:1},{m:60,d:2},
-                    {m:67,d:1},{m:67,d:1},{m:65,d:1},{m:65,d:1},{m:64,d:1},{m:64,d:1},{m:62,d:2},
-                    {m:67,d:1},{m:67,d:1},{m:65,d:1},{m:65,d:1},{m:64,d:1},{m:64,d:1},{m:62,d:2}
-                ], 115)
-            }
-        };
-
-        /**
-         * =====================================================================
-         * 4. LOAD SONG & AUTO-RANGE CALCULATION
-         * =====================================================================
-         */
-        function loadSong(notesArray, title) {
-            state.notes = notesArray.sort((a, b) => a.time - b.time);
-            state.currentTime = 0;
-            state.score = 0;
-            state.combo = 0;
-            state.isPlaying = false;
-            state.waitingForMidis.clear();
-            updatePlayButtonUI();
-            updateScoreUI();
-            songTitleDisplay.textContent = title;
-
-            if (state.notes.length > 0) {
-                let minM = 127;
-                let maxM = 0;
-                let maxTime = 0;
-                state.notes.forEach(n => {
-                    if (n.midi < minM) minM = n.midi;
-                    if (n.midi > maxM) maxM = n.midi;
-                    if (n.time + n.duration > maxTime) maxTime = n.time + n.duration;
-                });
-
-                // Add small padding & snap to white keys for cleaner look
-                state.minMidi = Math.max(21, minM - 2);
-                while (isBlackKey(state.minMidi) && state.minMidi > 21) state.minMidi--;
-
-                state.maxMidi = Math.min(108, maxM + 2);
-                while (isBlackKey(state.maxMidi) && state.maxMidi < 108) state.maxMidi++;
-
-                // Ensure at least ~1.5 octaves visible
-                if (state.maxMidi - state.minMidi < 18) {
-                    state.minMidi = Math.max(21, state.minMidi - 5);
-                    while (isBlackKey(state.minMidi) && state.minMidi > 21) state.minMidi--;
-                    state.maxMidi = Math.min(108, state.maxMidi + 5);
-                    while (isBlackKey(state.maxMidi) && state.maxMidi < 108) state.maxMidi++;
-                }
-
-                state.songDuration = maxTime + 1.5;
-            }
-
-            renderPianoKeyboard();
-            resizeCanvas();
-            showToast(`נטען: ${title} (${state.notes.length} תווים)`);
-        }
-
-        /**
-         * =====================================================================
-         * 5. MIDI FILE UPLOAD PARSER (@tonejs/midi)
-         * =====================================================================
-         */
-        midiFileInput.addEventListener('change', async (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            try {
-                showToast('טוען קובץ MIDI...');
-                const arrayBuffer = await file.arrayBuffer();
-                const midi = new Midi(arrayBuffer);
-
-                const extractedNotes = [];
-                midi.tracks.forEach(track => {
-                    track.notes.forEach(note => {
-                        extractedNotes.push({
-                            midi: note.midi,
-                            name: note.name || midiToName(note.midi),
-                            time: note.time + state.leadInTime,
-                            duration: Math.max(0.15, note.duration),
-                            hit: false,
-                            missed: false
-                        });
-                    });
-                });
-
-                if (extractedNotes.length === 0) {
-                    showToast('לא נמצאו תווים בקובץ ה-MIDI הזה.');
-                    return;
-                }
-
-                // Cap absurdly dense files slightly for smooth performance if needed
-                const cleanName = file.name.replace(/\.(mid|midi)$/i, '');
-                loadSong(extractedNotes, cleanName);
-            } catch (err) {
-                console.error(err);
-                showToast('שגיאה בקריאת קובץ ה-MIDI. ודא שהקובץ תקין.');
-            }
-            midiFileInput.value = '';
-        });
 
         /**
          * =====================================================================
@@ -748,8 +649,27 @@
         modeToggleBtn.addEventListener('click', () => {
             state.waitMode = !state.waitMode;
             modeIcon.textContent = state.waitMode ? '🎓' : '🎯';
-            modeText.textContent = state.waitMode ? 'מצב לימוד (Wait)' : 'מצב משחק (Play)';
+            modeText.textContent = state.waitMode ? 'לימוד' : 'משחק';
             showToast(state.waitMode ? 'מצב לימוד: התווים יחכו שתלחץ על הקליד הנכון' : 'מצב משחק: התווים זורמים בקצב השיר');
+        });
+
+        recordWavBtn.addEventListener('click', async () => {
+            await initAudio();
+            if (!state.isRecording) {
+                state.isRecording = true;
+                state.recordedEvents = [];
+                state.recordStartTime = performance.now();
+                recordDot.classList.add('animate-pulse');
+                recordText.textContent = 'עצור ושמור';
+                recordWavBtn.classList.add('bg-rose-950/60');
+                showToast('מקליט... נגן על הפסנתר ולחץ שוב להורדת WAV');
+            } else {
+                state.isRecording = false;
+                recordDot.classList.remove('animate-pulse');
+                recordText.textContent = 'הקלט WAV';
+                recordWavBtn.classList.remove('bg-rose-950/60');
+                await exportRecordingAsWav();
+            }
         });
 
         speedSelect.addEventListener('change', () => {
@@ -771,6 +691,114 @@
             showToast('השיר אופס להתחלה');
         });
 
+        /**
+         * =====================================================================
+         * 10. JSON SONG IMPORT & AI PROMPT COPY
+         * =====================================================================
+         */
+        const AI_SONG_PROMPT = `אתה מלחין ומוזיקאי. כתוב לי שיר לפסנתר עבור אפליקציית Piano Tiles בפורמט JSON בלבד (ללא טקסט מסביב וללא markdown).
+הפורמט הנדרש:
+{
+  "title": "שם השיר",
+  "tempo": 120,
+  "notes": [
+    { "m": 60, "d": 1 },
+    { "m": 64, "d": 0.5 }
+  ]
+}
+כאשר:
+- "m" הוא מספר תו MIDI (למשל C4=60, D4=62, E4=64, F4=65, G4=67, A4=69, B4=71, C5=72).
+- "d" הוא משך התו בפעימות (1=רבע, 0.5=שמינית, 2=חצי).
+השיר שאני רוצה: [כתוב כאן את שם השיר]`;
+
+        function copyTextToClipboard(text) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast('הפרומפט הועתק ללוח! הדבק אותו בכל AI');
+            } catch (err) {
+                showToast('לא ניתן היה להעתיק ללוח');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function parseAndLoadJsonSong(rawText) {
+            try {
+                const data = JSON.parse(rawText);
+                if (!data || !Array.isArray(data.notes) || data.notes.length === 0) {
+                    showToast('פורמט JSON לא תקין: חסר מערך notes');
+                    return false;
+                }
+                const tempo = Number(data.tempo) || 120;
+                const title = (data.title || 'שיר JSON מותאם').toString();
+                const validNotes = data.notes
+                    .filter(n => typeof n.m === 'number' && n.m >= 21 && n.m <= 108)
+                    .map(n => ({ m: Math.round(n.m), d: Number(n.d) > 0 ? Number(n.d) : 1 }));
+
+                if (validNotes.length === 0) {
+                    showToast('לא נמצאו תווים תקינים ב-JSON');
+                    return false;
+                }
+                const built = buildSongNotes(validNotes, tempo);
+                loadSong(built, title);
+                return true;
+            } catch (err) {
+                showToast('שגיאה בפענוח ה-JSON. בדוק שהטקסט תקין.');
+                return false;
+            }
+        }
+
+        copyPromptBtn.addEventListener('click', () => copyTextToClipboard(AI_SONG_PROMPT));
+
+        pasteNotesBtn.addEventListener('click', async () => {
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const text = (await navigator.clipboard.readText()).trim();
+                    if (!text) {
+                        showToast('הלוח ריק. העתק תווים (JSON) ונסה שוב');
+                        return;
+                    }
+                    if (!parseAndLoadJsonSong(text)) {
+                        // אם התוכן לא תקין, פותחים את החלונית לעריכה ידנית
+                        jsonTextarea.value = text;
+                        jsonModal.classList.remove('hidden');
+                    }
+                    return;
+                }
+            } catch (err) {
+                console.warn('Clipboard read blocked:', err);
+            }
+            // גיבוי למקרה שהדפדפן חוסם גישה ישירה ללוח
+            showToast('הדבק את התווים בחלון שנפתח');
+            jsonModal.classList.remove('hidden');
+            jsonTextarea.focus();
+        });
+
+        closeJsonModalBtn.addEventListener('click', () => jsonModal.classList.add('hidden'));
+        cancelJsonBtn.addEventListener('click', () => jsonModal.classList.add('hidden'));
+
+        loadJsonConfirmBtn.addEventListener('click', () => {
+            if (parseAndLoadJsonSong(jsonTextarea.value.trim())) {
+                jsonModal.classList.add('hidden');
+            }
+        });
+
+        jsonFileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await file.text();
+            jsonTextarea.value = text;
+            if (parseAndLoadJsonSong(text)) {
+                jsonModal.classList.add('hidden');
+            }
+            jsonFileInput.value = '';
+        });
+
         // Start App on Load
         window.onload = () => {
             loadSong(PRESETS.ode.getNotes(), PRESETS.ode.title);
@@ -779,3 +807,4 @@
     </script>
 </body>
 </html>
+```
