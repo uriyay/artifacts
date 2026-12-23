@@ -1,0 +1,1496 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>חללית המטלות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
+<style>
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+  body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+</style>
+<style>
+  :root{
+    --bg:#05070f; --panel:#0d1226; --panel2:#121a38; --line:#26315e;
+    --text:#eef1ff; --muted:#9aa6d6; --accent:#57d7ff; --accent2:#8b5cff;
+    --gold:#ffd34d; --danger:#ff5d73; --ok:#3ee6a8;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Heebo",system-ui,sans-serif; color:var(--text);
+    background:
+      radial-gradient(900px 500px at 85% -10%, rgba(139,92,255,.28), transparent 60%),
+      radial-gradient(800px 480px at 0% 0%, rgba(87,215,255,.18), transparent 55%),
+      var(--bg);
+    min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:14px 14px 40px}
+  .topbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+  .brand{font-weight:900;font-size:1.25rem;letter-spacing:.2px;margin-inline-end:auto}
+  .brand span{color:var(--accent)}
+  .pill{display:inline-flex;align-items:center;gap:7px;background:var(--panel);border:1px solid var(--line);
+    border-radius:999px;padding:6px 14px;font-weight:700;font-size:.95rem}
+  .pill svg{flex:none}
+  .pill .lbl{color:var(--muted);font-weight:500;font-size:.82rem}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--gold);flex:none}
+  .dot.on{background:var(--ok)} .dot.err{background:var(--danger)}
+  nav.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  nav.tabs button{
+    font:inherit;font-weight:700;color:var(--muted);background:var(--panel);
+    border:1px solid var(--line);border-radius:12px;padding:9px 18px;cursor:pointer}
+  nav.tabs button.active{color:#06121f;background:linear-gradient(135deg,var(--accent),#7df0c8);border-color:transparent}
+  section.tab{display:none}
+  section.tab.active{display:block}
+  .stage{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#02040c;
+    height:min(72vh,640px);min-height:420px;touch-action:none}
+  .stage canvas{display:block;width:100%;height:100%}
+  .hud{position:absolute;inset-inline:0;top:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;
+    padding:12px 14px;pointer-events:none;font-weight:800;text-shadow:0 1px 8px #000;z-index:3}
+  .hud .spacer{flex:1}
+  .bar{width:170px;max-width:42vw;height:12px;border-radius:99px;background:rgba(255,255,255,.14);
+    border:1px solid rgba(255,255,255,.25);overflow:hidden}
+  .bar>i{display:block;height:100%;width:100%;background:linear-gradient(90deg,var(--ok),var(--accent));transition:width .15s}
+  .bar.shield>i{background:linear-gradient(90deg,var(--accent2),var(--accent))}
+  .hud .small{font-size:.8rem;color:var(--muted);font-weight:600}
+  .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:14px;text-align:center;padding:24px;background:rgba(3,5,16,.55);backdrop-filter:blur(2px);z-index:4}
+  .overlay h2{margin:0;font-size:clamp(1.6rem,5vw,2.6rem);font-weight:900}
+  .overlay p{margin:0;color:var(--muted);max-width:520px;line-height:1.6}
+  .overlay[hidden]{display:none}
+  .btn{font:inherit;font-weight:800;cursor:pointer;border:0;border-radius:12px;padding:11px 22px;
+    color:#06121f;background:linear-gradient(135deg,var(--accent),#7df0c8)}
+  .btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+  .btn.gold{background:linear-gradient(135deg,var(--gold),#ff9d4d);color:#241300}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;
+    display:flex;flex-direction:column;gap:8px}
+  .card h3{margin:0;font-size:1.05rem}
+  .card p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.55;flex:1}
+  .card .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .lvl{color:var(--accent);font-weight:800;font-size:.85rem}
+  .price{color:var(--gold);font-weight:900}
+  .qrbox{background:#fff;border-radius:12px;padding:10px;width:148px;height:148px;margin:2px auto;
+    display:flex;align-items:center;justify-content:center;color:#111;font-size:.8rem;text-align:center}
+  .qrbox img,.qrbox canvas{max-width:128px;max-height:128px}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;text-align:center;color:var(--muted);font-size:.85rem}
+  .badge{align-self:center;font-size:.8rem;font-weight:800;border-radius:999px;padding:3px 12px;
+    background:rgba(62,230,168,.15);color:var(--ok);border:1px solid rgba(62,230,168,.4)}
+  .badge.wait{background:rgba(255,211,77,.12);color:var(--gold);border-color:rgba(255,211,77,.4)}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+  .panel h2{margin:0 0 8px;font-size:1.15rem}
+  .panel p{color:var(--muted);line-height:1.65;margin:6px 0}
+  .panel ol,.panel ul{color:var(--muted);line-height:1.9;margin:6px 0;padding-inline-start:22px}
+  .panel li b{color:var(--text)}
+  button.pill{font:inherit;color:var(--text);cursor:pointer}
+  .panel code{font-family:ui-monospace,Menlo,Consolas,monospace;direction:ltr;unicode-bidi:embed;
+    background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--accent);font-size:.88em}
+  .field{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+  .field label{font-weight:700;font-size:.92rem}
+  .field input{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);
+    border-radius:10px;padding:10px 12px;direction:ltr;text-align:left}
+  .field input::placeholder{color:#5d6a9e}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .msg{font-weight:700;min-height:1.4em}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--danger)}
+  textarea.script{width:100%;min-height:340px;direction:ltr;text-align:left;resize:vertical;
+    font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5;
+    color:#cfe3ff;background:#070b1c;border:1px solid var(--line);border-radius:12px;padding:14px}
+  video.scan{width:100%;max-width:420px;border-radius:14px;border:1px solid var(--line);display:none;margin-top:12px}
+  .toast{position:fixed;inset-inline:0;bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    display:flex;justify-content:center;pointer-events:none;z-index:50;padding:0 14px}
+  .toast div{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 20px;
+    font-weight:800;box-shadow:0 12px 40px rgba(0,0,0,.55);opacity:0;transform:translateY(8px);transition:.25s}
+  .toast.show div{opacity:1;transform:none}
+  @media (max-width:560px){
+    .stage{height:66vh;min-height:380px}
+    .brand{font-size:1.1rem}
+    nav.tabs button{padding:8px 13px;flex:1}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">חללית <span>המטלות</span></div>
+    <span class="pill" title="מטבעות">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" fill="#ffd34d"/><circle cx="12" cy="12" r="5.5" fill="none" stroke="#b8860b" stroke-width="2"/></svg>
+      <span id="coins">0</span><span class="lbl">מטבעות</span>
+    </span>
+    <span class="pill"><span class="lbl">שיא</span><span id="best">0</span></span>
+    <button class="pill" id="connPill" title="מעבר להקמה וחיבור"><span class="dot" id="connDot"></span><span id="connText">מצב הדגמה</span></button>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button data-tab="game" class="active">משחק</button>
+    <button data-tab="chores">מטלות ו־QR</button>
+    <button data-tab="shop">חנות שדרוגים</button>
+    <button data-tab="setup">הקמה וחיבור</button>
+  </nav>
+
+  <!-- ===== משחק ===== -->
+  <section class="tab active" id="tab-game">
+    <div class="stage" id="stage">
+      <div class="hud">
+        <div>
+          <div class="small">גוף החללית</div>
+          <div class="bar"><i id="hpBar"></i></div>
+          <div class="small" style="margin-top:4px">מגן</div>
+          <div class="bar shield"><i id="shieldBar"></i></div>
+        </div>
+        <div class="spacer"></div>
+        <div>גל <span id="wave">1</span></div>
+        <div>ניקוד <span id="score">0</span></div>
+      </div>
+      <div class="overlay" id="startOverlay">
+        <h2>מוכנים להמראה?</h2>
+        <p>גוררים את האצבע או העכבר כדי לטוס (או חצים / WASD). הירי אוטומטי.
+           מפילים חלליות אויב, שורדים גלים, וכל גל חמישי מגיעה ספינת־אם.
+           מטבעות לא מקבלים כאן — רק ממטלות בבית.</p>
+        <button class="btn" id="startBtn">המראה</button>
+      </div>
+      <div class="overlay" id="overOverlay" hidden>
+        <h2>החללית נפלה</h2>
+        <p id="overText"></p>
+        <button class="btn" id="againBtn">עוד סיבוב</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== מטלות ===== -->
+  <section class="tab" id="tab-chores">
+    <div class="panel">
+      <h2>סריקת מטלה</h2>
+      <p>סיימתם מטלה בבית? סורקים את קוד ה־QR שלה ומקבלים מטבעות. כל מטלה ניתנת למימוש פעם אחת ביום.
+         את כרטיסי ה־QR אפשר להדפיס ולתלות ליד המקום של המטלה.</p>
+      <div class="actions">
+        <button class="btn" id="scanBtn">סריקה במצלמה</button>
+        <input id="manualCode" placeholder="או מקלידים קוד, למשל CHORE-DISHES" style="font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;direction:ltr;text-align:left;flex:1;min-width:200px" />
+        <button class="btn secondary" id="manualBtn">מימוש קוד</button>
+      </div>
+      <video class="scan" id="scanVideo" playsinline muted></video>
+      <p class="msg" id="choreMsg"></p>
+    </div>
+    <div class="grid" id="choreGrid"></div>
+  </section>
+
+  <!-- ===== חנות ===== -->
+  <section class="tab" id="tab-shop">
+    <div class="panel">
+      <h2>חנות שדרוגים</h2>
+      <p>שדרוגים קבועים לחללית, נקנים במטבעות ממטלות. המחיר עולה בכל רמה.</p>
+      <p class="msg" id="shopMsg"></p>
+    </div>
+    <div class="grid" id="shopGrid"></div>
+  </section>
+
+  <!-- ===== הקמה וחיבור ===== -->
+  <section class="tab" id="tab-setup">
+    <div class="panel">
+      <h2>הקמה: הגיליון שלך, הסיסמה שלך</h2>
+      <p>הדף הזה יכול לשבת ב־artifacts כדף ציבורי — אין בו שום פרט אישי.
+         כל שחקן מקים לעצמו גיליון Google Sheets ושרת Apps Script קטן בחשבון שלו,
+         ובוחר סיסמה. כתובת ה־Web App לבדה לא נותנת גישה: השרת בודק את הסיסמה לפני כל קריאה או כתיבה לגיליון.
+         בלי חיבור הדף עובד במצב הדגמה — הכול בזיכרון, מתאפס ברענון.</p>
+      <div class="actions">
+        <button class="btn gold" id="downloadGuideBtn">הורדת מדריך ההקמה לג׳מיני</button>
+        <button class="btn secondary" id="copyGuideBtn">העתקת המדריך</button>
+      </div>
+      <p>המדריך (קובץ Markdown) כולל פרומפט לג׳מיני שיוביל אותך צעד־צעד, את קוד ה־Apps Script המלא,
+         ובסוף בדיוק מה להדביק חזרה כאן בדף. אפשר גם להקים לבד לפי הצעדים שלמטה.
+         את הסיסמה לא משתפים עם ג׳מיני ולא מדביקים בצ׳אט — רק כאן בדף, במכשיר שלך.</p>
+    </div>
+
+    <div class="panel">
+      <h2>חיבור במכשיר הזה</h2>
+      <p>אחרי ההקמה מדביקים כאן את כתובת ה־Web App ואת הסיסמה שבחרת.
+         הם נשמרים רק בדפדפן במכשיר הזה (<code>localStorage</code>) — לא בתוך הדף ולא ב־GitHub.
+         במכשיר נוסף מזינים אותם שוב פעם אחת.</p>
+      <div class="field">
+        <label for="apiUrl">כתובת ה־Web App של ה־Apps Script</label>
+        <input id="apiUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" />
+      </div>
+      <div class="field">
+        <label for="apiPassword">סיסמת המשחק שבחרת בהקמה</label>
+        <input id="apiPassword" type="password" placeholder="הסיסמה שהגדרת ב־SETUP_PASSWORD" autocomplete="off" />
+      </div>
+      <div class="actions">
+        <button class="btn" id="connectBtn">חיבור ובדיקה</button>
+        <button class="btn secondary" id="disconnectBtn">ניתוק ומחיקה מהמכשיר</button>
+        <button class="btn secondary" id="downloadBtn">הורדת הדף הנקי ל־artifacts</button>
+      </div>
+      <p class="msg" id="setupMsg"></p>
+      <p>הורדת הדף מנקה מהקובץ את הכתובת, הסיסמה והמצב האישי — בטוח לפרסם אותו כמו שהוא.</p>
+    </div>
+
+    <div class="panel">
+      <h2>איך הסיסמה מגנה</h2>
+      <ul>
+        <li><b>הסיסמה לא נמצאת בדף.</b> בהקמה היא נשמרת רק כגיבוב עם salt ב־Script Properties בחשבון ה־Google שלך, ואז מוחקים אותה מהקוד לפני הפרסום.</li>
+        <li><b>כל בקשה נבדקת בשרת.</b> הדף שולח את הסיסמה בגוף בקשת POST מוצפנת (HTTPS), לא בכתובת. בלי סיסמה נכונה, מי שמכיר את כתובת ה־Web App לא יכול לקרוא או לשנות כלום בגיליון.</li>
+        <li><b>הגבלת ניסיונות.</b> 10 סיסמאות שגויות בתוך 15 דקות נועלות את הגישה ל־15 דקות. כבעלים אפשר לשחרר מיד בהרצת <code>resetLockout</code> בעורך ה־Apps Script.</li>
+        <li><b>בחר סיסמה ייחודית וארוכה</b> — לא סיסמת Google ולא סיסמה של שירות אחר. מי שיש לו גם כתובת וגם סיסמה יכול לשחק בשמך (לממש מטלות, לקנות שדרוגים, לשנות שיא), אבל לא לגשת לחשבון ה־Google או לקבצים אחרים.</li>
+        <li><b>במכשיר</b> הסיסמה נשמרת כדי שלא תקליד אותה בכל כניסה, אז מי שפותח את הדפדפן במכשיר מחובר נכנס למשחק. במכשיר משותף — לנתק בסיום. שים לב ששמירה בדפדפן היא לפי אתר (origin): קוד אחר שתריץ באותו אתר artifacts יכול תיאורטית לקרוא אותה, אז אל תעלה לשם קוד שאתה לא סומך עליו.</li>
+        <li><b>שינוי סיסמה:</b> ממלאים סיסמה חדשה ב־<code>SETUP_PASSWORD</code>, מריצים <code>setup</code>, מוחקים אותה מהקוד ושומרים. אין צורך לפרסם מחדש, רק לחבר מחדש במכשירים.</li>
+        <li>קודי ה־QR של המטלות הם לא הוכחת ביצוע — מי שיש לו גישה למשחק יכול להקליד קוד ידנית. זה מודל אמון משפחתי, לא מנגנון אכיפה.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>הקמה, צעד־צעד</h2>
+      <ol>
+        <li>יוצרים גיליון חדש ב־Google Sheets.</li>
+        <li>בתפריט: <b>Extensions ← Apps Script</b>. מוחקים את מה שיש בעורך ומדביקים את הקוד שלמטה.</li>
+        <li>בראש הקוד ממלאים ב־<code>SETUP_PASSWORD</code> סיסמה ייחודית וארוכה שבחרת (לפחות 8 תווים, עדיף משפט סיסמה), ושומרים.</li>
+        <li>מריצים את הפונקציה <code>setup</code> פעם אחת (כפתור Run) ומאשרים הרשאות. היא יוצרת את הלשוניות <code>Chores</code>, <code>Player</code>, <code>Log</code> עם מטלות לדוגמה, ושומרת את גיבוב הסיסמה.</li>
+        <li><b>מוחקים את הסיסמה מהקוד</b> (משאירים <code>SETUP_PASSWORD = ""</code>) ושומרים. רק אחר כך מפרסמים — ככה הסיסמה לא נמצאת בגרסה המפורסמת.</li>
+        <li><b>Deploy ← New deployment ← Web app</b>. מגדירים: Execute as: <b>Me</b>, Who has access: <b>Anyone</b>. ("Anyone" אומר שכל אחד יכול להגיע לכתובת — אבל בלי הסיסמה השרת מסרב לכל בקשה.)</li>
+        <li>מעתיקים את כתובת ה־Web App (מסתיימת ב־<code>/exec</code>), מדביקים אותה ואת הסיסמה למעלה כאן, ולוחצים "חיבור ובדיקה".</li>
+        <li>מטלות עורכים ישירות בלשונית <code>Chores</code> בגיליון — קוד, שם, וערך במטבעות. כרטיסי ה־QR בדף מתעדכנים לפי הגיליון.</li>
+      </ol>
+      <p>כשמשנים את קוד ה־Apps Script בעתיד, צריך לפרסם גרסה חדשה: Deploy ← Manage deployments ← עריכה ← New version (ולוודא ש־<code>SETUP_PASSWORD</code> ריק). שינוי סיסמה בלבד לא דורש פרסום מחדש.</p>
+    </div>
+
+    <div class="panel">
+      <h2>קוד Apps Script</h2>
+      <div class="actions" style="margin-bottom:12px">
+        <button class="btn secondary" id="copyScriptBtn">העתקת הקוד</button>
+      </div>
+      <textarea class="script" id="appsScriptCode" readonly spellcheck="false"></textarea>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast"><div id="toastText"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsqr/1.4.0/jsQR.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+(function(){
+"use strict";
+var $ = function(id){ return document.getElementById(id); };
+
+/* ---------- הגדרות שדרוגים (חייבות להתאים ל־UPGRADES ב־Apps Script) ---------- */
+var UPGRADES = [
+  {id:"laser",    name:"לייזר כבד",    base:40, max:5, desc:"כל רמה מוסיפה נזק לכל ירייה. מפיל אויבים מהר יותר."},
+  {id:"rate",     name:"קצב אש",       base:35, max:5, desc:"יורים מהר יותר בכל רמה."},
+  {id:"double",   name:"תותח נוסף",    base:80, max:3, desc:"עוד תותח לצד החללית בכל רמה — מטח רחב יותר."},
+  {id:"missiles", name:"טילים מונחים", base:90, max:3, desc:"טיל מונחה שמתביית על האויב הקרוב, כל כמה שניות."},
+  {id:"armor",    name:"שריון",        base:40, max:5, desc:"יותר נקודות גוף, ופחות נזק מכל פגיעה."},
+  {id:"shield",   name:"מגן אנרגיה",   base:60, max:5, desc:"מגן שסופג פגיעות ומתחדש כשלא נפגעים כמה שניות."},
+  {id:"repair",   name:"תיקון עצמי",   base:70, max:3, desc:"הגוף מתקן את עצמו לאט במהלך הטיסה."},
+  {id:"engine",   name:"מנוע זריז",    base:30, max:3, desc:"תנועה מהירה וחדה יותר בין האויבים."}
+];
+function priceOf(u, lvl){ return u.base * (lvl + 1); }
+
+var DEMO_CHORES = [
+  {code:"CHORE-DISHES",  name:"שטיפת כלים",        coins:30, doneToday:false},
+  {code:"CHORE-TRASH",   name:"הוצאת זבל",         coins:15, doneToday:false},
+  {code:"CHORE-ROOM",    name:"סידור החדר",        coins:40, doneToday:false},
+  {code:"CHORE-LAUNDRY", name:"קיפול כביסה",       coins:35, doneToday:false},
+  {code:"CHORE-VACUUM",  name:"שאיבת אבק בסלון",   coins:45, doneToday:false},
+  {code:"CHORE-PLANTS",  name:"השקיית עציצים",     coins:10, doneToday:false}
+];
+
+/* ---------- מצב ---------- */
+/* פרטי החיבור נשמרים רק בדפדפן במכשיר הזה — לא בתוך הדף. */
+var STORAGE_KEY = "spaceship-chores-connection-v1";
+var config = {apiUrl:"", password:""};
+try {
+  var saved = JSON.parse(window.localStorage.getItem(STORAGE_KEY) || "null");
+  if (saved && typeof saved.apiUrl === "string" && typeof saved.password === "string") config = saved;
+} catch(e){}
+function saveConnection(){
+  try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(config)); return true; }
+  catch(e){ return false; }
+}
+function clearSavedConnection(){
+  try { window.localStorage.removeItem(STORAGE_KEY); } catch(e){}
+}
+var connected = false;
+var state = freshDemo();
+function freshDemo(){
+  var up = {}; UPGRADES.forEach(function(u){ up[u.id] = 0; });
+  return { coins: 60, best: 0, upgrades: up,
+           chores: DEMO_CHORES.map(function(c){ return {code:c.code,name:c.name,coins:c.coins,doneToday:false}; }) };
+}
+
+var toastTimer = null;
+function toast(text){
+  $("toastText").textContent = text;
+  $("toast").classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ $("toast").classList.remove("show"); }, 3200);
+}
+function setMsg(id, text, ok){
+  var el = $(id); el.textContent = text || "";
+  el.className = "msg " + (text ? (ok ? "ok" : "err") : "");
+}
+function setConn(mode, text){
+  $("connDot").className = "dot" + (mode === "on" ? " on" : mode === "err" ? " err" : "");
+  $("connText").textContent = text;
+}
+
+/* ---------- API מול Apps Script ---------- */
+function apiPost(payload){
+  payload.password = config.password || "";
+  /* text/plain מונע preflight של CORS מול Apps Script */
+  return fetch(config.apiUrl, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  }).then(function(r){ return r.json(); });
+}
+function applyServerState(s){
+  if (!s || s.ok === false) throw new Error((s && s.error) || "תשובה לא תקינה מהשרת");
+  state.coins = s.coins; state.best = s.best;
+  state.upgrades = s.upgrades || {};
+  UPGRADES.forEach(function(u){ if (typeof state.upgrades[u.id] !== "number") state.upgrades[u.id] = 0; });
+  state.chores = s.chores || [];
+  renderAll();
+}
+function refreshConnButtons(){
+  $("disconnectBtn").disabled = !config.apiUrl && !connected;
+}
+function connect(url, password, quiet){
+  url = (url || "").trim();
+  password = (password || "").trim();
+  if (!url){
+    if (!quiet) setMsg("setupMsg", "הדבק קודם את כתובת ה־Web App מההקמה.", false);
+    return Promise.resolve(false);
+  }
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(url)){
+    setMsg("setupMsg", "הכתובת לא נראית כמו Web App של Apps Script — היא צריכה להתחיל ב־https://script.google.com/macros/s/ ולהסתיים ב־/exec (לא /dev).", false);
+    return Promise.resolve(false);
+  }
+  if (password.length < 8){
+    setMsg("setupMsg", "הזן את סיסמת המשחק שבחרת בהקמה (לפחות 8 תווים).", false);
+    return Promise.resolve(false);
+  }
+  var prev = config;
+  config = { apiUrl: url, password: password };
+  setConn("", "מתחבר…");
+  return apiPost({action:"state"}).then(function(s){
+    applyServerState(s);
+    connected = true; setConn("on", "מחובר ל־Sheets");
+    var stored = saveConnection();
+    setMsg("setupMsg", "מחובר. המטלות, המטבעות והשדרוגים נטענו מהגיליון." +
+      (stored ? " הכתובת והסיסמה נשמרו במכשיר הזה בלבד." :
+                " שים לב: הדפדפן חסם שמירה מקומית, אז בכניסה הבאה תצטרך להזין שוב."), true);
+    refreshConnButtons();
+    return true;
+  }).catch(function(err){
+    config = prev;
+    connected = false; setConn("err", "החיבור נכשל");
+    var hint = /סיסמה|נעול|ניסיונות/.test(err.message) ? "" :
+      " — בדוק את הכתובת, ושהפריסה היא Web App עם Execute as: Me וגישה Anyone.";
+    setMsg("setupMsg", "החיבור נכשל: " + err.message + hint, false);
+    if (quiet) toast("החיבור השמור נכשל — בדוק בלשונית הקמה וחיבור");
+    refreshConnButtons();
+    return false;
+  });
+}
+function disconnect(){
+  config = {apiUrl:"", password:""};
+  clearSavedConnection();
+  connected = false;
+  state = freshDemo();
+  $("apiUrl").value = ""; $("apiPassword").value = "";
+  setConn("", "מצב הדגמה");
+  setMsg("setupMsg", "נותקת. הכתובת והסיסמה נמחקו מהמכשיר הזה, והדף חזר למצב הדגמה.", true);
+  renderAll();
+  refreshConnButtons();
+}
+
+/* ---------- פעולות: מימוש מטלה / קנייה / שיא ---------- */
+function redeem(code){
+  code = (code || "").trim().toUpperCase();
+  if (!code) return;
+  if (connected){
+    apiPost({action:"redeem", code:code}).then(function(s){
+      applyServerState(s);
+      setMsg("choreMsg", s.message || "המטבעות נוספו.", true);
+      toast("+" + (s.added || 0) + " מטבעות");
+    }).catch(function(err){ setMsg("choreMsg", err.message, false); });
+    return;
+  }
+  var chore = null;
+  state.chores.forEach(function(c){ if (c.code.toUpperCase() === code) chore = c; });
+  if (!chore){ setMsg("choreMsg", "הקוד לא מוכר. בדוק את הכרטיס ונסה שוב.", false); return; }
+  if (chore.doneToday){ setMsg("choreMsg", "המטלה הזו כבר מומשה היום. מחר שוב.", false); return; }
+  chore.doneToday = true; state.coins += chore.coins;
+  setMsg("choreMsg", "כל הכבוד! " + chore.name + " — נוספו " + chore.coins + " מטבעות. (מצב הדגמה)", true);
+  toast("+" + chore.coins + " מטבעות");
+  renderAll();
+}
+function buy(u){
+  if (connected){
+    apiPost({action:"buy", upgrade:u.id}).then(function(s){
+      applyServerState(s);
+      setMsg("shopMsg", s.message || "השדרוג נקנה.", true);
+      toast(u.name + " שודרג");
+    }).catch(function(err){ setMsg("shopMsg", err.message, false); });
+    return;
+  }
+  var lvl = state.upgrades[u.id];
+  if (lvl >= u.max){ setMsg("shopMsg", u.name + " כבר ברמה המקסימלית.", false); return; }
+  var price = priceOf(u, lvl);
+  if (state.coins < price){ setMsg("shopMsg", "חסרים " + (price - state.coins) + " מטבעות. עוד מטלה אחת בבית…", false); return; }
+  state.coins -= price; state.upgrades[u.id] = lvl + 1;
+  setMsg("shopMsg", u.name + " עלה לרמה " + (lvl + 1) + ". (מצב הדגמה)", true);
+  toast(u.name + " שודרג");
+  renderAll();
+}
+function submitScore(score){
+  if (score > state.best) state.best = score;
+  renderHeader();
+  if (connected) apiPost({action:"score", score:score}).then(applyServerState).catch(function(){});
+}
+
+/* ---------- רינדור ---------- */
+function renderHeader(){
+  $("coins").textContent = state.coins;
+  $("best").textContent = state.best;
+}
+function renderChores(){
+  var grid = $("choreGrid"); grid.innerHTML = "";
+  if (!state.chores.length){
+    grid.innerHTML = '<div class="card"><h3>אין מטלות</h3><p>הוסף מטלות בלשונית Chores בגיליון ורענן את החיבור.</p></div>';
+    return;
+  }
+  state.chores.forEach(function(c){
+    var card = document.createElement("div"); card.className = "card";
+    var title = document.createElement("h3"); title.textContent = c.name;
+    var qr = document.createElement("div"); qr.className = "qrbox";
+    var codeEl = document.createElement("div"); codeEl.className = "code"; codeEl.textContent = c.code;
+    var row = document.createElement("div"); row.className = "row";
+    row.style.justifyContent = "center";
+    var price = document.createElement("span"); price.className = "price";
+    price.textContent = c.coins + " מטבעות";
+    var badge = document.createElement("span");
+    badge.className = "badge" + (c.doneToday ? "" : " wait");
+    badge.textContent = c.doneToday ? "מומש היום" : "ממתין לביצוע";
+    row.appendChild(price); row.appendChild(badge);
+    card.appendChild(title); card.appendChild(qr); card.appendChild(codeEl); card.appendChild(row);
+    grid.appendChild(card);
+    if (window.QRCode){
+      new QRCode(qr, { text: c.code, width: 128, height: 128, correctLevel: QRCode.CorrectLevel.M });
+    } else {
+      qr.textContent = c.code;
+    }
+  });
+}
+function renderShop(){
+  var grid = $("shopGrid"); grid.innerHTML = "";
+  UPGRADES.forEach(function(u){
+    var lvl = state.upgrades[u.id] || 0;
+    var card = document.createElement("div"); card.className = "card";
+    var title = document.createElement("h3"); title.textContent = u.name;
+    var lvlEl = document.createElement("div"); lvlEl.className = "lvl";
+    lvlEl.textContent = "רמה " + lvl + " / " + u.max + (lvl ? "  " + "●".repeat(lvl) + "○".repeat(u.max - lvl) : "");
+    var desc = document.createElement("p"); desc.textContent = u.desc;
+    var row = document.createElement("div"); row.className = "row";
+    var btn = document.createElement("button"); btn.className = "btn gold";
+    if (lvl >= u.max){ btn.textContent = "מקסימום"; btn.disabled = true; }
+    else {
+      var price = priceOf(u, lvl);
+      btn.textContent = "קנייה ב־" + price + " מטבעות";
+      btn.disabled = state.coins < price;
+      btn.addEventListener("click", function(){ buy(u); });
+    }
+    row.appendChild(btn);
+    card.appendChild(title); card.appendChild(lvlEl); card.appendChild(desc); card.appendChild(row);
+    grid.appendChild(card);
+  });
+}
+function renderAll(){ renderHeader(); renderChores(); renderShop(); }
+
+/* ---------- טאבים ---------- */
+var tabs = document.querySelectorAll("nav.tabs button");
+tabs.forEach(function(btn){
+  btn.addEventListener("click", function(){
+    tabs.forEach(function(b){ b.classList.toggle("active", b === btn); });
+    document.querySelectorAll("section.tab").forEach(function(s){
+      s.classList.toggle("active", s.id === "tab-" + btn.dataset.tab);
+    });
+    if (btn.dataset.tab !== "game" && window.__game) window.__game.pause(true);
+    if (btn.dataset.tab === "game" && window.__game) window.__game.resize();
+  });
+});
+
+/* ---------- סריקת QR במצלמה ---------- */
+var scanStream = null, scanRAF = null;
+function stopScan(){
+  if (scanRAF) cancelAnimationFrame(scanRAF);
+  if (scanStream) scanStream.getTracks().forEach(function(t){ t.stop(); });
+  scanStream = null; scanRAF = null;
+  $("scanVideo").style.display = "none";
+  $("scanBtn").textContent = "סריקה במצלמה";
+}
+$("scanBtn").addEventListener("click", function(){
+  if (scanStream){ stopScan(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    setMsg("choreMsg", "המצלמה לא זמינה בדפדפן הזה — אפשר להקליד את הקוד ידנית.", false); return;
+  }
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } }).then(function(stream){
+    scanStream = stream;
+    var video = $("scanVideo");
+    video.srcObject = stream; video.style.display = "block";
+    $("scanBtn").textContent = "עצירת סריקה";
+    video.play();
+    var canvas = document.createElement("canvas");
+    var ctx = canvas.getContext("2d", { willReadFrequently: true });
+    var tick = function(){
+      if (!scanStream) return;
+      if (video.readyState === video.HAVE_ENOUGH_DATA && window.jsQR){
+        canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+        ctx.drawImage(video, 0, 0);
+        var img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        var found = jsQR(img.data, img.width, img.height);
+        if (found && found.data){ stopScan(); redeem(found.data); return; }
+      }
+      scanRAF = requestAnimationFrame(tick);
+    };
+    tick();
+  }).catch(function(){
+    setMsg("choreMsg", "אין גישה למצלמה. אפשר להקליד את הקוד ידנית.", false);
+  });
+});
+$("manualBtn").addEventListener("click", function(){ redeem($("manualCode").value); $("manualCode").value = ""; });
+$("manualCode").addEventListener("keydown", function(e){ if (e.key === "Enter") $("manualBtn").click(); });
+
+/* ---------- חיבור, הורדה, העתקה ---------- */
+$("connPill").addEventListener("click", function(){
+  document.querySelector('nav.tabs button[data-tab="setup"]').click();
+});
+$("connectBtn").addEventListener("click", function(){
+  connect($("apiUrl").value, $("apiPassword").value, false);
+});
+$("disconnectBtn").addEventListener("click", disconnect);
+$("apiPassword").addEventListener("keydown", function(e){
+  if (e.key === "Enter") $("connectBtn").click();
+});
+
+function downloadFile(name, content, type){
+  var blob = new Blob([content], { type: type });
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+}
+function copyText(text, doneMsg){
+  var done = function(){ toast(doneMsg); };
+  var fallback = function(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); } catch(e){}
+    ta.remove(); done();
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else fallback();
+}
+
+/* הורדת הדף הנקי: בלי כתובת, בלי סיסמה, בלי מצב אישי — בטוח לפרסום ב־artifacts. */
+$("downloadBtn").addEventListener("click", function(){
+  var clone = document.documentElement.cloneNode(true);
+  ["#stage canvas"].forEach(function(sel){
+    clone.querySelectorAll(sel).forEach(function(el){ el.remove(); });
+  });
+  ["choreGrid","shopGrid"].forEach(function(id){
+    var el = clone.querySelector("#" + id); if (el) el.innerHTML = "";
+  });
+  ["apiUrl","apiPassword","manualCode"].forEach(function(id){
+    var el = clone.querySelector("#" + id);
+    if (el){ el.value = ""; el.removeAttribute("value"); }
+  });
+  ["setupMsg","choreMsg","shopMsg","toastText"].forEach(function(id){
+    var el = clone.querySelector("#" + id); if (el) el.textContent = "";
+  });
+  var scriptTa = clone.querySelector("#appsScriptCode");
+  if (scriptTa) scriptTa.textContent = "";
+  clone.querySelector("#coins").textContent = "0";
+  clone.querySelector("#best").textContent = "0";
+  clone.querySelector("#connDot").className = "dot";
+  clone.querySelector("#connText").textContent = "מצב הדגמה";
+  clone.querySelector("#toast").classList.remove("show");
+  clone.querySelectorAll("section.tab").forEach(function(sec){
+    sec.classList.toggle("active", sec.id === "tab-game");
+  });
+  clone.querySelectorAll("nav.tabs button").forEach(function(b){
+    b.classList.toggle("active", b.dataset.tab === "game");
+  });
+  var over = clone.querySelector("#overOverlay"); if (over) over.hidden = true;
+  var startOv = clone.querySelector("#startOverlay"); if (startOv) startOv.hidden = false;
+  downloadFile("spaceship-chores.html", "<!doctype html>\n" + clone.outerHTML, "text/html;charset=utf-8");
+  toast("הקובץ ירד — בלי כתובת ובלי סיסמה, מוכן ל־artifacts");
+});
+$("copyScriptBtn").addEventListener("click", function(){
+  copyText($("appsScriptCode").value, "קוד ה־Apps Script הועתק");
+});
+$("downloadGuideBtn").addEventListener("click", function(){
+  downloadFile("spaceship-chores-setup-gemini.md", buildGuide(), "text/markdown;charset=utf-8");
+  toast("המדריך ירד — מעלים אותו לג׳מיני ומבקשים להתחיל");
+});
+$("copyGuideBtn").addEventListener("click", function(){
+  copyText(buildGuide(), "המדריך הועתק — מדביקים בג׳מיני");
+});
+
+/* ---------- מדריך ההקמה לג׳מיני (כולל הקוד המלא) ---------- */
+function buildGuide(){
+  return [
+"# חללית המטלות — מדריך הקמה עם Google Sheets + Apps Script",
+"",
+"> איך משתמשים בקובץ הזה: מעלים או מדביקים אותו כולו לג׳מיני וכותבים \"בוא נתחיל\" — ג׳מיני יוביל צעד־צעד לפי ההוראות שבו.",
+"> אפשר גם לבצע לבד לפי שלבי ההקמה, בלי ג׳מיני.",
+"> חשוב: את הסיסמה שתבחר לא משתפים עם ג׳מיני ולא מדביקים בשום צ׳אט. היא מוזנת רק בעורך ה־Apps Script (זמנית, בהקמה) ובדף המשחק במכשיר שלך.",
+"",
+"## פרומפט לג׳מיני — ההוראות הבאות מיועדות אליך",
+"",
+"אתה מדריך אותי בהקמת שרת קטן למשחק \"חללית המטלות\": גיליון Google Sheets כבסיס נתונים, ו־Google Apps Script כשרת Web App מוגן בסיסמה, שדף המשחק (HTML סטטי, יכול לשבת ב־GitHub Pages) מתחבר אליו.",
+"",
+"כללים:",
+"- הובל אותי **צעד אחד בכל פעם** וחכה שאאשר \"בוצע\" (או אשאל שאלה) לפני הצעד הבא.",
+"- **אל תבקש ממני את הסיסמה** ואל תבקש להדביק אותה בצ׳אט. גם את כתובת ה־Web App המלאה אין צורך לשתף איתך.",
+"- אל תשנה את קוד ה־Apps Script שבסוף המדריך, אלא אם נתקלנו בשגיאה — ואז הסבר מה אתה משנה ולמה. אם יש שגיאה, בקש ממני את טקסט השגיאה בלבד (בלי סיסמה).",
+"- הדגש את סדר פעולות הסיסמה: ממלאים אותה בקוד, מריצים `setup`, **מוחקים אותה מהקוד ושומרים, ורק אז מפרסמים** (Deploy). הסיסמה לא צריכה להופיע בגרסה המפורסמת.",
+"- בסוף, עבור איתי על צ׳ק־ליסט הסיום ובדוק שהחיבור בדף המשחק עובד.",
+"",
+"## מה בונים (ארכיטקטורה ואבטחה בקצרה)",
+"",
+"שלושה חלקים:",
+"1. **דף המשחק** — HTML סטטי וציבורי. אין בו שום סוד; כל שחקן מחבר את השרת שלו.",
+"2. **הגיליון (Google Sheets)** — בסיס הנתונים: לשונית `Chores` (מטלות), `Player` (מטבעות, שיא, שדרוגים), `Log` (יומן סריקות).",
+"3. **ה־Apps Script** — שרת קטן שרץ בחשבון ה־Google שלי, חושף כתובת Web App אחת, ובודק סיסמה לפני כל פעולה.",
+"",
+"מודל האבטחה: כתובת ה־Web App גלויה למי שמסתכל בקוד הדף או בתעבורת הרשת, ולכן היא לבדה לא נותנת גישה. הסיסמה נשמרת רק כגיבוב (SHA-256 עם salt) ב־Script Properties בחשבון שלי. הדף שולח אותה בגוף בקשת POST מוצפנת (HTTPS), לא בכתובת. 10 ניסיונות כושלים בתוך 15 דקות נועלים את הגישה ל־15 דקות. בדף המשחק, הכתובת והסיסמה נשמרות רק בדפדפן במכשיר (localStorage) — לא בקובץ הדף ולא ב־GitHub.",
+"",
+"## שלבי ההקמה",
+"",
+"1. יוצרים גיליון חדש ב־Google Sheets (אפשר לקרוא לו \"חללית המטלות\").",
+"2. בתפריט הגיליון: **Extensions ← Apps Script**. נפתח עורך הקוד.",
+"3. מוחקים את כל מה שיש בעורך (בדרך כלל פונקציית `myFunction` ריקה) ומדביקים את קוד ה־Apps Script המלא שבסוף המדריך.",
+"4. בראש הקוד, ממלאים ב־`SETUP_PASSWORD` סיסמה ייחודית וארוכה שבחרתי — לפחות 8 תווים, עדיף משפט סיסמה, ולא סיסמה של שירות אחר. שומרים (Ctrl+S).",
+"5. בוחרים את הפונקציה `setup` בתפריט הפונקציות למעלה ולוחצים **Run**. מאשרים הרשאות בחשבון שלי. (אם Google מזהיר שהאפליקציה לא אומתה — זה הסקריפט שזה עתה יצרתי בעצמי; ממשיכים דרך Advanced ← Go to … רק אם זה אכן הסקריפט שלי.)",
+"6. בודקים שבגיליון נוצרו הלשוניות `Chores`, `Player`, `Log`. בלשונית `Chores` אפשר כבר לערוך מטלות: עמודה A קוד (אותיות גדולות, בלי רווחים, ייחודי לכל מטלה), B שם, C ערך במטבעות.",
+"7. **מוחקים את הסיסמה מהקוד** — משאירים `var SETUP_PASSWORD = \"\";` — ושומרים. הגיבוב כבר נשמר ב־Script Properties, והסיסמה עצמה לא תופיע בגרסה המפורסמת.",
+"8. **Deploy ← New deployment**. לוחצים על גלגל השיניים ובוחרים **Web app**. מגדירים: Execute as: **Me**, Who has access: **Anyone**. לוחצים Deploy. (\"Anyone\" אומר שכל אחד יכול להגיע לכתובת — אבל בלי הסיסמה השרת מסרב לכל בקשה.)",
+"9. מעתיקים את כתובת ה־Web App. היא מתחילה ב־`https://script.google.com/macros/s/` ומסתיימת ב־`/exec`.",
+"10. חוזרים לדף המשחק, לשונית \"הקמה וחיבור\", ומדביקים שם את הכתובת ואת הסיסמה. לוחצים \"חיבור ובדיקה\". אם הכול תקין, המטלות מהגיליון נטענות והחיווי למעלה מראה \"מחובר ל־Sheets\".",
+"11. בדיקה אחרונה: מממשים מטלה אחת (סריקת QR או הקלדת קוד), מוודאים שהמטבעות עלו, ושבלשונית `Log` נוספה שורה. כרטיסי ה־QR בלשונית \"מטלות ו־QR\" מוכנים להדפסה.",
+"",
+"## מה להדביק חזרה בדף המשחק (בסוף ההקמה)",
+"",
+"רק שני דברים, ורק בדף המשחק במכשיר שלי — לא בצ׳אט ולא בקוד:",
+"- כתובת ה־Web App (מסתיימת ב־`/exec`).",
+"- הסיסמה שבחרתי בשלב 4.",
+"",
+"הם נשמרים בדפדפן במכשיר הזה בלבד. במכשיר נוסף מזינים אותם שוב פעם אחת. במכשיר משותף מנתקים בסיום (כפתור \"ניתוק ומחיקה מהמכשיר\" בלשונית ההקמה).",
+"",
+"## אבטחה ותחזוקה",
+"",
+"- מי שיש לו גם כתובת וגם סיסמה יכול לשחק בשמי: לממש מטלות, לקנות שדרוגים, לשנות שיא. הוא לא יכול לגשת לחשבון ה־Google שלי או לקבצים אחרים — ה־API חושף רק את פעולות המשחק.",
+"- קודי ה־QR של המטלות אינם הוכחת ביצוע; מי שיש לו גישה למשחק יכול להקליד קוד ידנית. זה מודל אמון משפחתי.",
+"- שינוי סיסמה: ממלאים סיסמה חדשה ב־`SETUP_PASSWORD`, מריצים `setup`, מוחקים אותה מהקוד ושומרים. אין צורך לפרסם מחדש — רק לחבר מחדש במכשירים. כך גם מבטלים גישה אם הכתובת והסיסמה דלפו.",
+"- נעילה מניסיונות כושלים: מחכים 15 דקות, או מריצים `resetLockout` בעורך ה־Apps Script.",
+"- שינוי קוד בעתיד דורש פרסום גרסה חדשה: Deploy ← Manage deployments ← עריכה (עיפרון) ← Version: New version ← Deploy. לוודא לפני כן ש־`SETUP_PASSWORD` ריק.",
+"- הסיסמה נשמרת בדפדפן לפי אתר (origin). אם דף המשחק יושב באתר artifacts עם דפים נוספים, קוד אחר באותו אתר יכול תיאורטית לקרוא אותה — לא להעלות לשם קוד שלא סומכים עליו.",
+"- לא לערוך ידנית את לשוניות `Player` ו־`Log`, ולא לשנות שמות לשוניות או כותרות עמודות. מטלות עורכים רק ב־`Chores`.",
+"",
+"## תקלות נפוצות",
+"",
+"- **\"סיסמה שגויה\"** — הסיסמה בדף לא תואמת לזו שהוגדרה בהקמה. לוודא ש־`setup` רץ אחרי מילוי הסיסמה (ולפני מחיקתה מהקוד), ושאין רווחים מיותרים. אם לא בטוחים — מגדירים סיסמה מחדש לפי \"שינוי סיסמה\" למעלה.",
+"- **\"יותר מדי ניסיונות\"** — הגישה נעולה זמנית. מחכים 15 דקות או מריצים `resetLockout` בעורך.",
+"- **\"חסרה לשונית\"** — מריצים `setup` מהעורך.",
+"- **החיבור נכשל / תשובה לא תקינה** — לוודא שהפריסה היא Web app עם Execute as: Me וגישה Anyone, שהכתובת מסתיימת ב־`/exec` (לא `/dev`), ושאחרי שינוי קוד פורסמה גרסה חדשה.",
+"- **\"המטלה כבר מומשה היום\"** — לפי לשונית `Log` והתאריך באזור הזמן Asia/Jerusalem. מחר שוב.",
+"- **שיניתי מטלה בגיליון והדף לא מתעדכן** — מרעננים את הדף; המטלות נטענות מהגיליון בכל כניסה.",
+"",
+"## צ׳ק־ליסט סיום (ג׳מיני: עבור איתי עליו בלי לבקש סודות)",
+"",
+"- [ ] נוצרו לשוניות `Chores`, `Player`, `Log` והמטלות ערוכות לפי הבית שלי.",
+"- [ ] `SETUP_PASSWORD` בקוד ריק, והקוד שמור.",
+"- [ ] הפריסה היא Web app: Execute as Me, גישה Anyone, כתובת מסתיימת ב־`/exec`.",
+"- [ ] בדף המשחק החיווי מראה \"מחובר ל־Sheets\" והמטלות מהגיליון מופיעות.",
+"- [ ] מימוש מטלה ניסיוני הוסיף מטבעות ורשם שורה ב־`Log`.",
+"- [ ] הסיסמה לא נשלחה בצ׳אט ולא נמצאת בקובץ הדף או ב־GitHub.",
+"",
+"## קוד ה־Apps Script המלא",
+"",
+"מדביקים את כל הקוד הבא בעורך ה־Apps Script (שלב 3):",
+"",
+"```javascript",
+APPS_SCRIPT,
+"```",
+""
+  ].join("\n");
+}
+
+/* ---------- קוד ה־Apps Script שמוצג בדף ---------- */
+var APPS_SCRIPT = [
+'// ============================================================',
+'// חללית המטלות — שרת Apps Script מול Google Sheets, מוגן בסיסמה',
+'// הקמה: מדביקים בעורך ה-Apps Script של הגיליון, ממלאים סיסמה ב-SETUP_PASSWORD,',
+'// מריצים setup() פעם אחת, מוחקים את הסיסמה מהקוד ושומרים,',
+'// ורק אז Deploy > Web app (Execute as: Me, Access: Anyone).',
+'// כתובת ה-Web App גלויה למי שמסתכל בקוד הדף — הסיסמה היא מה שמגן על הגיליון.',
+'// ============================================================',
+'',
+'// סיסמת המשחק — ממלאים רק לצורך הרצת setup(), ואז מוחקים ומשאירים ריק.',
+'// setup שומר רק גיבוב (SHA-256 עם salt) ב-Script Properties, לא את הסיסמה עצמה.',
+'// לשינוי סיסמה: ממלאים חדשה, מריצים setup(), מוחקים מהקוד. בלי פרסום מחדש.',
+'var SETUP_PASSWORD = "";',
+'',
+'// מחירי שדרוגים — חייבים להתאים לדף המשחק.',
+'// מחיר לרמה הבאה = base * (רמה נוכחית + 1)',
+'var UPGRADES = {',
+'  laser:    { base: 40, max: 5 },',
+'  rate:     { base: 35, max: 5 },',
+'  double:   { base: 80, max: 3 },',
+'  missiles: { base: 90, max: 3 },',
+'  armor:    { base: 40, max: 5 },',
+'  shield:   { base: 60, max: 5 },',
+'  repair:   { base: 70, max: 3 },',
+'  engine:   { base: 30, max: 3 }',
+'};',
+'',
+'var TZ = "Asia/Jerusalem";',
+'',
+'// מריצים מהעורך: יוצר לשוניות ומטלות לדוגמה, וקובע את סיסמת המשחק.',
+'function setup() {',
+'  var props = PropertiesService.getScriptProperties();',
+'  var pw = String(SETUP_PASSWORD || "").trim();',
+'  if (pw) {',
+'    if (pw.length < 8) throw new Error("הסיסמה קצרה מדי — לפחות 8 תווים, עדיף משפט סיסמה ייחודי.");',
+'    setPasswordHash_(pw);',
+'  } else if (!props.getProperty("passwordHash")) {',
+'    throw new Error("מלא סיסמה ב-SETUP_PASSWORD בראש הקוד, שמור, והרץ setup שוב.");',
+'  }',
+'  var ss = SpreadsheetApp.getActiveSpreadsheet();',
+'  var chores = getOrCreateSheet_(ss, "Chores", ["code", "name", "coins"]);',
+'  if (chores.getLastRow() < 2) {',
+'    chores.getRange(2, 1, 6, 3).setValues([',
+'      ["CHORE-DISHES",  "שטיפת כלים",      30],',
+'      ["CHORE-TRASH",   "הוצאת זבל",       15],',
+'      ["CHORE-ROOM",    "סידור החדר",      40],',
+'      ["CHORE-LAUNDRY", "קיפול כביסה",     35],',
+'      ["CHORE-VACUUM",  "שאיבת אבק בסלון", 45],',
+'      ["CHORE-PLANTS",  "השקיית עציצים",   10]',
+'    ]);',
+'  }',
+'  var player = getOrCreateSheet_(ss, "Player", ["key", "value"]);',
+'  if (player.getLastRow() < 2) {',
+'    player.getRange(2, 1, 3, 2).setValues([',
+'      ["coins", 60],',
+'      ["best", 0],',
+'      ["upgrades", "{}"]',
+'    ]);',
+'  }',
+'  getOrCreateSheet_(ss, "Log", ["date", "code", "name", "coins"]);',
+'  Logger.log("Setup done. Delete the SETUP_PASSWORD value, save, then Deploy > Web app.");',
+'}',
+'',
+'// GET לא מחזיר נתונים (סיסמה לא שולחים בכתובת). כל הפעולות ב-POST.',
+'function doGet(e) {',
+'  return json_({ ok: true, service: "spaceship-chores", message: "Use POST with password." });',
+'}',
+'',
+'function doPost(e) {',
+'  var lock = LockService.getScriptLock();',
+'  lock.waitLock(10000);',
+'  try {',
+'    var body = JSON.parse(e.postData.contents);',
+'    checkPassword_(body.password);',
+'    if (body.action === "state")  return json_(state_());',
+'    if (body.action === "redeem") return json_(redeem_(body.code));',
+'    if (body.action === "buy")    return json_(buy_(body.upgrade));',
+'    if (body.action === "score")  return json_(score_(body.score));',
+'    return json_({ ok: false, error: "unknown action" });',
+'  } catch (err) {',
+'    return json_({ ok: false, error: String(err.message || err) });',
+'  } finally {',
+'    lock.releaseLock();',
+'  }',
+'}',
+'',
+'// ---------- פעולות ----------',
+'',
+'function state_() {',
+'  var p = readPlayer_();',
+'  var today = today_();',
+'  var done = {};',
+'  readLog_().forEach(function (row) {',
+'    if (row.date === today) done[row.code] = true;',
+'  });',
+'  return {',
+'    ok: true,',
+'    coins: p.coins,',
+'    best: p.best,',
+'    upgrades: p.upgrades,',
+'    chores: readChores_().map(function (c) {',
+'      return { code: c.code, name: c.name, coins: c.coins, doneToday: !!done[c.code] };',
+'    })',
+'  };',
+'}',
+'',
+'function redeem_(code) {',
+'  code = String(code || "").trim().toUpperCase();',
+'  var chore = null;',
+'  readChores_().forEach(function (c) { if (c.code === code) chore = c; });',
+'  if (!chore) throw new Error("הקוד לא מוכר. בדוק את הכרטיס ונסה שוב.");',
+'  var today = today_();',
+'  var already = readLog_().some(function (row) {',
+'    return row.date === today && row.code === code;',
+'  });',
+'  if (already) throw new Error("המטלה הזו כבר מומשה היום. מחר שוב.");',
+'  var p = readPlayer_();',
+'  p.coins += chore.coins;',
+'  writePlayer_(p);',
+'  sheet_("Log").appendRow([today, chore.code, chore.name, chore.coins]);',
+'  var s = state_();',
+'  s.added = chore.coins;',
+'  s.message = "כל הכבוד! " + chore.name + " — נוספו " + chore.coins + " מטבעות.";',
+'  return s;',
+'}',
+'',
+'function buy_(id) {',
+'  var def = UPGRADES[id];',
+'  if (!def) throw new Error("שדרוג לא מוכר.");',
+'  var p = readPlayer_();',
+'  var lvl = p.upgrades[id] || 0;',
+'  if (lvl >= def.max) throw new Error("השדרוג כבר ברמה המקסימלית.");',
+'  var price = def.base * (lvl + 1);',
+'  if (p.coins < price) throw new Error("חסרים " + (price - p.coins) + " מטבעות.");',
+'  p.coins -= price;',
+'  p.upgrades[id] = lvl + 1;',
+'  writePlayer_(p);',
+'  var s = state_();',
+'  s.message = "השדרוג נקנה. רמה " + (lvl + 1) + ".";',
+'  return s;',
+'}',
+'',
+'function score_(score) {',
+'  score = Math.min(10000000, Math.max(0, Math.floor(Number(score) || 0)));',
+'  var p = readPlayer_();',
+'  if (score > p.best) { p.best = score; writePlayer_(p); }',
+'  return state_();',
+'}',
+'',
+'// ---------- גישה לגיליון ----------',
+'',
+'function sheet_(name) {',
+'  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);',
+'  if (!sh) throw new Error("חסרה לשונית " + name + " — הרץ setup() מהעורך.");',
+'  return sh;',
+'}',
+'',
+'function getOrCreateSheet_(ss, name, headers) {',
+'  var sh = ss.getSheetByName(name) || ss.insertSheet(name);',
+'  if (sh.getLastRow() === 0) {',
+'    sh.getRange(1, 1, 1, headers.length).setValues([headers]);',
+'    sh.setFrozenRows(1);',
+'  }',
+'  return sh;',
+'}',
+'',
+'function readChores_() {',
+'  var values = sheet_("Chores").getDataRange().getValues();',
+'  var out = [];',
+'  for (var i = 1; i < values.length; i++) {',
+'    var code = String(values[i][0] || "").trim().toUpperCase();',
+'    if (!code) continue;',
+'    out.push({',
+'      code: code,',
+'      name: String(values[i][1] || code),',
+'      coins: Math.max(0, Math.floor(Number(values[i][2]) || 0))',
+'    });',
+'  }',
+'  return out;',
+'}',
+'',
+'function readPlayer_() {',
+'  var values = sheet_("Player").getDataRange().getValues();',
+'  var map = {};',
+'  for (var i = 1; i < values.length; i++) map[String(values[i][0])] = values[i][1];',
+'  var upgrades = {};',
+'  try { upgrades = JSON.parse(map.upgrades || "{}"); } catch (e) { upgrades = {}; }',
+'  Object.keys(UPGRADES).forEach(function (id) {',
+'    upgrades[id] = Math.min(UPGRADES[id].max, Math.max(0, Math.floor(Number(upgrades[id]) || 0)));',
+'  });',
+'  return {',
+'    coins: Math.max(0, Math.floor(Number(map.coins) || 0)),',
+'    best: Math.max(0, Math.floor(Number(map.best) || 0)),',
+'    upgrades: upgrades',
+'  };',
+'}',
+'',
+'function writePlayer_(p) {',
+'  var sh = sheet_("Player");',
+'  var values = sh.getDataRange().getValues();',
+'  var rows = {};',
+'  for (var i = 1; i < values.length; i++) rows[String(values[i][0])] = i + 1;',
+'  [["coins", p.coins], ["best", p.best], ["upgrades", JSON.stringify(p.upgrades)]]',
+'    .forEach(function (pair) {',
+'      if (rows[pair[0]]) sh.getRange(rows[pair[0]], 2).setValue(pair[1]);',
+'      else sh.appendRow(pair);',
+'    });',
+'}',
+'',
+'function readLog_() {',
+'  var values = sheet_("Log").getDataRange().getValues();',
+'  var out = [];',
+'  for (var i = 1; i < values.length; i++) {',
+'    out.push({ date: String(values[i][0] || ""), code: String(values[i][1] || "").toUpperCase() });',
+'  }',
+'  return out;',
+'}',
+'',
+'// ---------- עזר ----------',
+'',
+'function today_() {',
+'  return Utilities.formatDate(new Date(), TZ, "yyyy-MM-dd");',
+'}',
+'',
+'// ---------- סיסמה: גיבוב, בדיקה, הגבלת ניסיונות ----------',
+'',
+'function setPasswordHash_(password) {',
+'  var salt = Utilities.getUuid();',
+'  var props = PropertiesService.getScriptProperties();',
+'  props.setProperty("passwordSalt", salt);',
+'  props.setProperty("passwordHash", hashPassword_(password, salt));',
+'  clearAttempts_(props);',
+'}',
+'',
+'function hashPassword_(password, salt) {',
+'  var value = salt + ":" + password;',
+'  for (var i = 0; i < 200; i++) value = sha256Hex_(value + ":" + salt);',
+'  return value;',
+'}',
+'',
+'function sha256Hex_(text) {',
+'  var bytes = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, text, Utilities.Charset.UTF_8);',
+'  return bytes.map(function (b) {',
+'    var hex = ((b + 256) % 256).toString(16);',
+'    return hex.length === 1 ? "0" + hex : hex;',
+'  }).join("");',
+'}',
+'',
+'function constantTimeEqual_(a, b) {',
+'  if (a.length !== b.length) return false;',
+'  var diff = 0;',
+'  for (var i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);',
+'  return diff === 0;',
+'}',
+'',
+'// 10 ניסיונות כושלים בתוך 15 דקות נועלים את הגישה ל-15 דקות.',
+'function checkPassword_(password) {',
+'  var props = PropertiesService.getScriptProperties();',
+'  var salt = props.getProperty("passwordSalt");',
+'  var expected = props.getProperty("passwordHash");',
+'  if (!salt || !expected) throw new Error("לא הוגדרה סיסמה — מלא SETUP_PASSWORD והרץ setup מהעורך.");',
+'  var now = Date.now();',
+'  var lockedUntil = Number(props.getProperty("lockedUntil") || 0);',
+'  if (lockedUntil > now) {',
+'    var mins = Math.ceil((lockedUntil - now) / 60000);',
+'    throw new Error("יותר מדי ניסיונות כושלים. הגישה נעולה עוד כ-" + mins + " דקות (או הרץ resetLockout מהעורך).");',
+'  }',
+'  var candidate = hashPassword_(String(password || "").trim(), salt);',
+'  if (constantTimeEqual_(candidate, expected)) {',
+'    clearAttempts_(props);',
+'    return;',
+'  }',
+'  var windowStart = Number(props.getProperty("failWindowStart") || 0);',
+'  var fails = Number(props.getProperty("failCount") || 0);',
+'  if (now - windowStart > 15 * 60 * 1000) { windowStart = now; fails = 0; }',
+'  fails++;',
+'  props.setProperty("failWindowStart", String(windowStart));',
+'  props.setProperty("failCount", String(fails));',
+'  Utilities.sleep(1000);',
+'  if (fails >= 10) {',
+'    props.setProperty("lockedUntil", String(now + 15 * 60 * 1000));',
+'    props.setProperty("failCount", "0");',
+'    throw new Error("יותר מדי ניסיונות כושלים. הגישה נעולה ל-15 דקות (או הרץ resetLockout מהעורך).");',
+'  }',
+'  throw new Error("סיסמה שגויה.");',
+'}',
+'',
+'function clearAttempts_(props) {',
+'  props.deleteProperty("failCount");',
+'  props.deleteProperty("failWindowStart");',
+'  props.deleteProperty("lockedUntil");',
+'}',
+'',
+'// מריצים מהעורך כדי לשחרר נעילה מיד (רק בעל החשבון יכול).',
+'function resetLockout() {',
+'  clearAttempts_(PropertiesService.getScriptProperties());',
+'  Logger.log("Lockout cleared.");',
+'}',
+'',
+'function json_(obj) {',
+'  return ContentService.createTextOutput(JSON.stringify(obj))',
+'    .setMimeType(ContentService.MimeType.JSON);',
+'}'
+].join("\n");
+$("appsScriptCode").value = APPS_SCRIPT;
+
+/* ---------- אתחול ---------- */
+$("apiUrl").value = config.apiUrl || "";
+$("apiPassword").value = config.password || "";
+renderAll();
+refreshConnButtons();
+if (config.apiUrl && config.password) connect(config.apiUrl, config.password, true);
+
+/* חשיפה למשחק */
+window.__app = { state: function(){ return state; }, submitScore: submitScore, toast: toast };
+})();
+</script>
+<script>
+(function(){
+"use strict";
+var stage = document.getElementById("stage");
+if (!window.THREE){
+  document.querySelector("#startOverlay p").textContent =
+    "ספריית התלת־ממד לא נטענה (אין חיבור לאינטרנט?). המטלות והחנות עדיין עובדות.";
+  document.getElementById("startBtn").disabled = true;
+  return;
+}
+var app = window.__app;
+function up(id){ return (app.state().upgrades || {})[id] || 0; }
+
+/* ---------- סצנה ---------- */
+var scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x05070f, 30, 85);
+var camera = new THREE.PerspectiveCamera(62, 1, 0.1, 200);
+camera.position.set(0, 5.5, 15);
+camera.lookAt(0, 0.5, -10);
+var renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+stage.insertBefore(renderer.domElement, stage.firstChild);
+
+scene.add(new THREE.AmbientLight(0x8899ff, 0.75));
+var sun = new THREE.DirectionalLight(0xffffff, 1.1);
+sun.position.set(6, 12, 8); scene.add(sun);
+var glow = new THREE.PointLight(0x57d7ff, 1.2, 30);
+glow.position.set(0, 2, 8); scene.add(glow);
+
+/* כוכבים */
+var starGeo = new THREE.BufferGeometry();
+var starCount = 900, starPos = new Float32Array(starCount * 3);
+for (var i = 0; i < starCount; i++){
+  starPos[i*3]   = (Math.random() - 0.5) * 90;
+  starPos[i*3+1] = (Math.random() - 0.5) * 55;
+  starPos[i*3+2] = -Math.random() * 90 + 10;
+}
+starGeo.setAttribute("position", new THREE.BufferAttribute(starPos, 3));
+var stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xbdd2ff, size: 0.14 }));
+scene.add(stars);
+
+/* ---------- בניית חלליות ---------- */
+function mat(color, emissive){
+  return new THREE.MeshStandardMaterial({ color: color, emissive: emissive || 0x000000,
+    emissiveIntensity: emissive ? 0.55 : 0, metalness: 0.55, roughness: 0.35 });
+}
+function buildShip(bodyColor, accentColor, scale){
+  var g = new THREE.Group();
+  var body = new THREE.Mesh(new THREE.ConeGeometry(0.55, 2.4, 8), mat(bodyColor));
+  body.rotation.x = -Math.PI / 2; g.add(body);
+  var cockpit = new THREE.Mesh(new THREE.SphereGeometry(0.34, 16, 12), mat(accentColor, accentColor));
+  cockpit.position.set(0, 0.28, 0.25); cockpit.scale.set(1, 0.75, 1.5); g.add(cockpit);
+  [-1, 1].forEach(function(side){
+    var wing = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.09, 0.85), mat(bodyColor));
+    wing.position.set(side * 0.95, -0.08, 0.75);
+    wing.rotation.z = side * -0.22; wing.rotation.y = side * 0.35;
+    g.add(wing);
+    var tip = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.34, 0.5), mat(accentColor, accentColor));
+    tip.position.set(side * 1.62, 0.05, 1.0); g.add(tip);
+    var engine = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.24, 0.5, 10), mat(0x2a3358));
+    engine.rotation.x = Math.PI / 2;
+    engine.position.set(side * 0.42, -0.05, 1.05); g.add(engine);
+    var flame = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.85, 10),
+      new THREE.MeshBasicMaterial({ color: 0x66e0ff, transparent: true, opacity: 0.85 }));
+    flame.rotation.x = Math.PI / 2;
+    flame.position.set(side * 0.42, -0.05, 1.65);
+    flame.name = "flame"; g.add(flame);
+  });
+  g.scale.setScalar(scale || 1);
+  return g;
+}
+var player = buildShip(0x3d6bff, 0x57d7ff, 1);
+player.position.set(0, 0, 6);
+scene.add(player);
+var shieldBubble = new THREE.Mesh(new THREE.SphereGeometry(1.9, 24, 16),
+  new THREE.MeshBasicMaterial({ color: 0x8b5cff, transparent: true, opacity: 0, depthWrite: false }));
+player.add(shieldBubble);
+
+/* ---------- מצב משחק ---------- */
+var playing = false, paused = false;
+var score = 0, wave = 0, toSpawn = 0, spawnTimer = 0;
+var hp = 100, maxHp = 100, shield = 0, maxShield = 0, lastHitAt = -99;
+var fireTimer = 0, missileTimer = 0, elapsed = 0;
+var target = { x: 0, y: 0 }, keys = {};
+var enemies = [], bullets = [], ebullets = [], missiles = [], bursts = [], pickups = [];
+
+var bulletGeo = new THREE.SphereGeometry(0.13, 8, 8);
+var bulletMat = new THREE.MeshBasicMaterial({ color: 0x8ff3ff });
+var ebulletMat = new THREE.MeshBasicMaterial({ color: 0xff5d73 });
+var missileGeo = new THREE.ConeGeometry(0.2, 0.8, 8);
+var missileMat = new THREE.MeshBasicMaterial({ color: 0xffd34d });
+
+function stats(){
+  return {
+    maxHp: 100 + up("armor") * 25,
+    maxShield: up("shield") * 22,
+    damage: 1 + up("laser"),
+    fireEvery: Math.max(0.1, 0.3 - up("rate") * 0.038),
+    cannons: 1 + up("double"),
+    missileCount: up("missiles"),
+    repair: up("repair") * 0.9,
+    speed: 13 + up("engine") * 3.5,
+    armorCut: up("armor") * 0.07
+  };
+}
+function hud(){
+  document.getElementById("hpBar").style.width = Math.max(0, hp / maxHp * 100) + "%";
+  document.getElementById("shieldBar").style.width =
+    (maxShield ? Math.max(0, shield / maxShield * 100) : 0) + "%";
+  document.getElementById("score").textContent = score;
+  document.getElementById("wave").textContent = Math.max(1, wave);
+}
+function clearList(list){
+  list.forEach(function(o){ scene.remove(o.mesh || o); });
+  list.length = 0;
+}
+function startGame(){
+  clearList(enemies); clearList(bullets); clearList(ebullets);
+  clearList(missiles); clearList(bursts); clearList(pickups);
+  var s = stats();
+  maxHp = s.maxHp; hp = maxHp; maxShield = s.maxShield; shield = maxShield;
+  score = 0; wave = 0; elapsed = 0; fireTimer = 0; missileTimer = 1.2; lastHitAt = -99;
+  player.position.set(0, 0, 6); target.x = 0; target.y = 0;
+  player.visible = true;
+  playing = true; paused = false;
+  document.getElementById("startOverlay").hidden = true;
+  document.getElementById("overOverlay").hidden = true;
+  nextWave();
+  hud();
+}
+function nextWave(){
+  wave++;
+  toSpawn = (wave % 5 === 0) ? 1 : 4 + wave * 2;
+  spawnTimer = 0.4;
+  if (wave > 1) app.toast(wave % 5 === 0 ? "ספינת־אם מתקרבת" : "גל " + wave);
+  hud();
+}
+function spawnEnemy(){
+  var mothership = (wave % 5 === 0 && toSpawn === 1);
+  var kind = mothership ? "mother" : (Math.random() < 0.25 ? "fast" : (Math.random() < 0.22 ? "tank" : "normal"));
+  var colors = { normal: [0xb03a5b, 0xff5d73], fast: [0x7a3aff, 0xc09aff],
+                 tank: [0x8a4a1f, 0xff9d4d], mother: [0x5b1f3d, 0xff5d73] };
+  var scale = kind === "mother" ? 3.4 : kind === "tank" ? 1.5 : kind === "fast" ? 0.8 : 1.05;
+  var mesh = buildShip(colors[kind][0], colors[kind][1], scale);
+  mesh.rotation.y = Math.PI;
+  mesh.position.set((Math.random() - 0.5) * 15, (Math.random() - 0.5) * 8 + 0.5, -46);
+  scene.add(mesh);
+  var baseHp = kind === "mother" ? 90 + wave * 14 : kind === "tank" ? 12 + wave * 1.6 :
+               kind === "fast" ? 2 + wave * 0.4 : 4 + wave * 0.8;
+  enemies.push({
+    mesh: mesh, kind: kind, hp: baseHp, maxHp: baseHp,
+    speed: kind === "mother" ? 1.6 : kind === "fast" ? 9.5 : kind === "tank" ? 3.4 : 5.2,
+    radius: kind === "mother" ? 4.6 : 1.35 * scale,
+    shootEvery: kind === "mother" ? 0.55 : 1.6 + Math.random() * 1.6,
+    shootTimer: 1 + Math.random() * 1.5,
+    wobble: Math.random() * Math.PI * 2,
+    score: kind === "mother" ? 1000 : kind === "tank" ? 250 : kind === "fast" ? 150 : 100
+  });
+}
+function burst(pos, color, big){
+  var m = new THREE.Mesh(new THREE.SphereGeometry(big ? 1.6 : 0.7, 14, 10),
+    new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: 0.9, depthWrite: false }));
+  m.position.copy(pos); scene.add(m);
+  bursts.push({ mesh: m, life: 0.38 });
+}
+function damagePlayer(amount){
+  if (!playing) return;
+  lastHitAt = elapsed;
+  if (shield > 0){
+    var absorbed = Math.min(shield, amount);
+    shield -= absorbed; amount -= absorbed;
+    shieldBubble.material.opacity = 0.32;
+  }
+  if (amount > 0) hp -= amount * (1 - stats().armorCut);
+  hud();
+  if (hp <= 0) gameOver();
+}
+function gameOver(){
+  playing = false;
+  burst(player.position, 0x57d7ff, true);
+  player.visible = false;
+  var best = app.state().best;
+  document.getElementById("overText").textContent =
+    "ניקוד " + score + " · הגעת לגל " + wave +
+    (score > best ? " · שיא חדש!" : " · השיא שלך: " + Math.max(best, score)) +
+    " מטבעות לשדרוגים מרוויחים ממטלות בבית.";
+  app.submitScore(score);
+  document.getElementById("overOverlay").hidden = false;
+}
+function killEnemy(e, idx){
+  burst(e.mesh.position, 0xffa04d, e.kind === "mother" || e.kind === "tank");
+  score += e.score;
+  if (e.kind === "mother"){
+    score += 250;
+    dropPickup(e.mesh.position);
+  } else if (Math.random() < 0.09) dropPickup(e.mesh.position);
+  scene.remove(e.mesh);
+  enemies.splice(idx, 1);
+  hud();
+}
+function dropPickup(pos){
+  var m = new THREE.Group();
+  var box = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.7, 0.7), mat(0x123d2c, 0x3ee6a8));
+  var cross1 = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.16, 0.74), new THREE.MeshBasicMaterial({ color: 0x3ee6a8 }));
+  var cross2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.5, 0.74), new THREE.MeshBasicMaterial({ color: 0x3ee6a8 }));
+  m.add(box); m.add(cross1); m.add(cross2);
+  m.position.copy(pos); scene.add(m);
+  pickups.push({ mesh: m });
+}
+
+/* ---------- קלט ---------- */
+var dragging = false;
+function pointerToTarget(ev){
+  var r = stage.getBoundingClientRect();
+  var nx = ((ev.clientX - r.left) / r.width) * 2 - 1;
+  var ny = ((ev.clientY - r.top) / r.height) * 2 - 1;
+  target.x = nx * 9.5;
+  target.y = -ny * 5.2 + 0.4;
+}
+stage.addEventListener("pointerdown", function(ev){
+  if (!playing) return;
+  dragging = true; pointerToTarget(ev);
+  stage.setPointerCapture(ev.pointerId);
+});
+stage.addEventListener("pointermove", function(ev){ if (dragging) pointerToTarget(ev); });
+stage.addEventListener("pointerup", function(){ dragging = false; });
+stage.addEventListener("pointercancel", function(){ dragging = false; });
+window.addEventListener("keydown", function(e){ keys[e.key.toLowerCase()] = true; });
+window.addEventListener("keyup", function(e){ keys[e.key.toLowerCase()] = false; });
+document.getElementById("startBtn").addEventListener("click", startGame);
+document.getElementById("againBtn").addEventListener("click", startGame);
+
+/* ---------- לולאה ---------- */
+var clock = new THREE.Clock();
+function resize(){
+  var w = stage.clientWidth, h = stage.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
+
+function animate(){
+  requestAnimationFrame(animate);
+  var dt = Math.min(clock.getDelta(), 0.05);
+  var pos = stars.geometry.attributes.position;
+  for (var i = 0; i < starCount; i++){
+    var z = pos.getZ(i) + dt * (playing && !paused ? 26 : 7);
+    if (z > 12) z = -80;
+    pos.setZ(i, z);
+  }
+  pos.needsUpdate = true;
+  player.children.forEach(function(c){
+    if (c.name === "flame") c.scale.y = 0.85 + Math.random() * 0.5;
+  });
+  shieldBubble.material.opacity = Math.max(0, shieldBubble.material.opacity - dt * 1.4);
+  bursts = bursts.filter(function(b){
+    b.life -= dt;
+    b.mesh.scale.multiplyScalar(1 + dt * 7);
+    b.mesh.material.opacity = Math.max(0, b.life / 0.38) * 0.9;
+    if (b.life <= 0){ scene.remove(b.mesh); return false; }
+    return true;
+  });
+
+  if (playing && !paused){
+    elapsed += dt;
+    var s = stats();
+
+    /* תנועת שחקן */
+    var kx = (keys["arrowleft"] || keys["a"] ? -1 : 0) + (keys["arrowright"] || keys["d"] ? 1 : 0);
+    var ky = (keys["arrowup"] || keys["w"] ? 1 : 0) + (keys["arrowdown"] || keys["s"] ? -1 : 0);
+    if (kx || ky){ target.x += kx * dt * s.speed; target.y += ky * dt * s.speed; }
+    target.x = Math.max(-9.5, Math.min(9.5, target.x));
+    target.y = Math.max(-4.6, Math.min(5.4, target.y));
+    var dx = target.x - player.position.x, dy = target.y - player.position.y;
+    var ease = Math.min(1, dt * (7 + up("engine") * 2.2));
+    player.position.x += dx * ease;
+    player.position.y += dy * ease;
+    player.rotation.z = -dx * 0.14;
+    player.rotation.x = dy * 0.05;
+
+    /* מגן + תיקון */
+    if (maxShield && elapsed - lastHitAt > 4 && shield < maxShield){
+      shield = Math.min(maxShield, shield + dt * maxShield * 0.22); hud();
+    }
+    if (s.repair && hp < maxHp){ hp = Math.min(maxHp, hp + dt * s.repair); hud(); }
+
+    /* ירי */
+    fireTimer -= dt;
+    if (fireTimer <= 0){
+      fireTimer = s.fireEvery;
+      for (var c = 0; c < s.cannons; c++){
+        var off = (c - (s.cannons - 1) / 2) * 0.85;
+        var b = new THREE.Mesh(bulletGeo, bulletMat);
+        b.position.set(player.position.x + off, player.position.y + 0.1, player.position.z - 1.4);
+        b.scale.set(1, 1, 3.2);
+        scene.add(b);
+        bullets.push({ mesh: b, vx: off * 1.6 });
+      }
+    }
+    /* טילים מונחים */
+    if (s.missileCount){
+      missileTimer -= dt;
+      if (missileTimer <= 0 && enemies.length){
+        missileTimer = 2.3;
+        for (var mI = 0; mI < s.missileCount; mI++){
+          var mm = new THREE.Mesh(missileGeo, missileMat);
+          mm.rotation.x = -Math.PI / 2;
+          mm.position.set(player.position.x + (mI % 2 ? 1.2 : -1.2), player.position.y - 0.3, player.position.z);
+          scene.add(mm);
+          missiles.push({ mesh: mm, vel: new THREE.Vector3(mI % 2 ? 6 : -6, -2, -14) });
+        }
+      }
+    }
+
+    /* גלים */
+    if (toSpawn > 0){
+      spawnTimer -= dt;
+      if (spawnTimer <= 0){ spawnEnemy(); toSpawn--; spawnTimer = Math.max(0.35, 1.15 - wave * 0.06); }
+    } else if (!enemies.length){
+      score += 100 * wave;
+      nextWave();
+    }
+
+    /* אויבים */
+    for (var ei = enemies.length - 1; ei >= 0; ei--){
+      var e = enemies[ei];
+      e.wobble += dt * 2.2;
+      e.mesh.position.z += e.speed * dt;
+      e.mesh.position.x += Math.sin(e.wobble) * dt * (e.kind === "mother" ? 0.7 : 2.4);
+      e.mesh.rotation.z = Math.sin(e.wobble) * 0.35;
+      if (e.kind === "mother" && e.mesh.position.z > -22) e.mesh.position.z = -22;
+      e.shootTimer -= dt;
+      if (e.shootTimer <= 0 && e.mesh.position.z > -42){
+        e.shootTimer = e.shootEvery * (0.8 + Math.random() * 0.5);
+        var eb = new THREE.Mesh(bulletGeo, ebulletMat);
+        eb.position.copy(e.mesh.position); eb.scale.set(1.5, 1.5, 2.6);
+        var dir = player.position.clone().sub(e.mesh.position).normalize();
+        scene.add(eb);
+        ebullets.push({ mesh: eb, vel: dir.multiplyScalar(15 + wave * 0.5) });
+      }
+      if (e.mesh.position.z > 13){
+        scene.remove(e.mesh); enemies.splice(ei, 1);
+        damagePlayer(8);
+        continue;
+      }
+      if (e.mesh.position.distanceTo(player.position) < e.radius + 0.9){
+        burst(e.mesh.position, 0xff5d73, false);
+        scene.remove(e.mesh); enemies.splice(ei, 1);
+        damagePlayer(e.kind === "mother" ? 40 : 18);
+      }
+    }
+
+    /* כדורי שחקן */
+    for (var bi = bullets.length - 1; bi >= 0; bi--){
+      var bl = bullets[bi];
+      bl.mesh.position.z -= 46 * dt;
+      bl.mesh.position.x += bl.vx * dt;
+      var hit = false;
+      for (var ej = enemies.length - 1; ej >= 0; ej--){
+        if (bl.mesh.position.distanceTo(enemies[ej].mesh.position) < enemies[ej].radius){
+          enemies[ej].hp -= s.damage;
+          burst(bl.mesh.position, 0x8ff3ff, false);
+          if (enemies[ej].hp <= 0) killEnemy(enemies[ej], ej);
+          hit = true; break;
+        }
+      }
+      if (hit || bl.mesh.position.z < -55){ scene.remove(bl.mesh); bullets.splice(bi, 1); }
+    }
+
+    /* טילים */
+    for (var mi = missiles.length - 1; mi >= 0; mi--){
+      var ms = missiles[mi], nearest = null, nd = 1e9;
+      enemies.forEach(function(en){
+        var d = en.mesh.position.distanceTo(ms.mesh.position);
+        if (d < nd){ nd = d; nearest = en; }
+      });
+      if (nearest){
+        var want = nearest.mesh.position.clone().sub(ms.mesh.position).normalize().multiplyScalar(30);
+        ms.vel.lerp(want, Math.min(1, dt * 3.2));
+      }
+      ms.mesh.position.addScaledVector(ms.vel, dt);
+      ms.mesh.lookAt(ms.mesh.position.clone().add(ms.vel));
+      ms.mesh.rotateX(Math.PI / 2);
+      if (nearest && nd < nearest.radius + 0.4){
+        nearest.hp -= 5;
+        burst(ms.mesh.position, 0xffd34d, true);
+        if (nearest.hp <= 0) killEnemy(nearest, enemies.indexOf(nearest));
+        scene.remove(ms.mesh); missiles.splice(mi, 1);
+      } else if (ms.mesh.position.z < -60 || ms.mesh.position.z > 16){
+        scene.remove(ms.mesh); missiles.splice(mi, 1);
+      }
+    }
+
+    /* כדורי אויב */
+    for (var qi = ebullets.length - 1; qi >= 0; qi--){
+      var q = ebullets[qi];
+      q.mesh.position.addScaledVector(q.vel, dt);
+      if (q.mesh.position.distanceTo(player.position) < 1.15){
+        scene.remove(q.mesh); ebullets.splice(qi, 1);
+        damagePlayer(9 + wave * 0.7);
+      } else if (q.mesh.position.z > 16 || Math.abs(q.mesh.position.x) > 24){
+        scene.remove(q.mesh); ebullets.splice(qi, 1);
+      }
+    }
+
+    /* ערכות תיקון */
+    for (var pi = pickups.length - 1; pi >= 0; pi--){
+      var pk = pickups[pi];
+      pk.mesh.position.z += 7 * dt;
+      pk.mesh.rotation.y += dt * 3; pk.mesh.rotation.x += dt * 1.6;
+      if (pk.mesh.position.distanceTo(player.position) < 1.7){
+        hp = Math.min(maxHp, hp + 28); hud();
+        app.toast("ערכת תיקון: +28 גוף");
+        scene.remove(pk.mesh); pickups.splice(pi, 1);
+      } else if (pk.mesh.position.z > 14){
+        scene.remove(pk.mesh); pickups.splice(pi, 1);
+      }
+    }
+  } else {
+    /* מסך פתיחה: החללית מרחפת */
+    player.position.y = Math.sin(performance.now() / 700) * 0.35;
+    player.rotation.z = Math.sin(performance.now() / 1100) * 0.12;
+  }
+  renderer.render(scene, camera);
+}
+animate();
+hud();
+
+window.__game = {
+  pause: function(v){ paused = !!v && playing; },
+  resize: resize
+};
+document.addEventListener("visibilitychange", function(){
+  if (document.hidden && playing) paused = true;
+  else if (!document.hidden && playing && document.getElementById("tab-game").classList.contains("active")) paused = false;
+});
+})();
+</script>
+</body>
+</html>
