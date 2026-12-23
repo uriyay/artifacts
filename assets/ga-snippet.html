@@ -20,11 +20,15 @@
         below the bar instead of underneath it;
       - height: 100% inside a page means the area below the bar.
 
-    Contract for new pages: size full-screen layouts with height: 100%
-    (or document.body.clientHeight in JS), not 100vh / innerHeight --
-    those still measure the whole window, bar included. The safe-area
-    top inset is already included in the bar height, so pages should
-    not add env(safe-area-inset-top) again.
+    Pages are written by other agents that don't know this bar will be
+    injected, so the snippet adapts the page instead of asking the page
+    to adapt: body sizing (100vh / 100dvh / h-screen on body) is
+    overridden above, and window.innerHeight is virtualized below to
+    report the area under the bar. Known limits: height: 100vh on an
+    inner element (not body) still measures the whole window, as do
+    visualViewport.height and height-based matchMedia queries, and a
+    page that adds env(safe-area-inset-top) to its own HUD gets that
+    inset twice (a gap, never an overlap).
   */
   (function () {
     const path = location.pathname;
@@ -107,6 +111,25 @@
       }
     `;
     (document.head || document.documentElement).appendChild(style);
+
+    // Virtualize innerHeight so a page that sizes a canvas with it
+    // measures the area below the bar, not the whole window. Runs in
+    // <head>, before the page's own scripts. Before <body> exists,
+    // estimate from the real height minus the bar (safe-area inset
+    // not included in the estimate).
+    const realInnerHeight =
+      Object.getOwnPropertyDescriptor(window, "innerHeight") ||
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), "innerHeight");
+    if (realInnerHeight && realInnerHeight.get) {
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        get() {
+          return document.body
+            ? document.body.clientHeight
+            : realInnerHeight.get.call(window) - barHeight;
+        },
+      });
+    }
 
     function addBar() {
       if (document.getElementById("site-topbar")) return;
