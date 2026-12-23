@@ -14,7 +14,9 @@
     <script src="https://unpkg.com/@tonejs/midi"></script>
 
     <style>
+        html { height: 100%; }
         body {
+            height: 100%;
             font-family: 'Heebo', 'Inter', sans-serif;
             background-color: #090d16;
             color: #f8fafc;
@@ -95,7 +97,7 @@
         }
     </style>
 </head>
-<body class="h-[calc(100dvh-44px)] max-h-[calc(100dvh-44px)] w-screen flex flex-col justify-between bg-slate-950 overflow-hidden">
+<body class="h-full w-full flex flex-col justify-between bg-slate-950 overflow-hidden">
 
     <!-- Portrait Orientation Overlay -->
     <div id="rotateOverlay" class="fixed inset-0 z-[100] bg-slate-950/95 backdrop-blur-md flex-col items-center justify-center p-6 text-center gap-5">
