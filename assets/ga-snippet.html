@@ -8,10 +8,32 @@
   gtag('config', 'G-7NLW80VYSM');
 </script>
 <script>
-  document.addEventListener("DOMContentLoaded", function () {
+  /*
+    Site topbar + layout sync.
+
+    The bar reserves --site-topbar-height at the top of the viewport and
+    <body> becomes the page's viewport below it:
+      - body is fixed between the bar and the bottom of the screen and
+        scrolls internally (unless the page sets overflow: hidden);
+      - transform on body makes it the containing block for fixed
+        descendants, so `position: fixed; top: 0` inside a page starts
+        below the bar instead of underneath it;
+      - height: 100% inside a page means the area below the bar.
+
+    Pages are written by other agents that don't know this bar will be
+    injected, so the snippet adapts the page instead of asking the page
+    to adapt: body sizing (100vh / 100dvh / h-screen on body) is
+    overridden above, and window.innerHeight is virtualized below to
+    report the area under the bar. Known limits: height: 100vh on an
+    inner element (not body) still measures the whole window, as do
+    visualViewport.height and height-based matchMedia queries, and a
+    page that adds env(safe-area-inset-top) to its own HUD gets that
+    inset twice (a gap, never an overlap).
+  */
+  (function () {
     const path = location.pathname;
     if (path.endsWith("/index.html") || path.endsWith("/")) return;
-    if (document.getElementById("site-topbar")) return;
+    if (document.getElementById("site-topbar-style")) return;
 
     const segments = path.split("/").filter(Boolean);
     const isProjectPages =
@@ -24,20 +46,40 @@
     const safeTop = "env(safe-area-inset-top, 0px)";
     const totalTop = `calc(${barHeight}px + ${safeTop})`;
 
+    // Injected immediately (this snippet sits in <head>) so the layout
+    // is already correct when the page's own scripts measure the body.
     const style = document.createElement("style");
     style.id = "site-topbar-style";
     style.textContent = `
+      :root {
+        --site-topbar-height: ${totalTop};
+      }
       html {
-        height: calc(100dvh - ${totalTop}) !important;
-        margin-top: ${totalTop} !important;
-        box-sizing: border-box;
+        height: 100% !important;
+        overflow: hidden !important;
+      }
+      body {
+        position: fixed !important;
+        top: var(--site-topbar-height) !important;
+        right: 0 !important;
+        bottom: 0 !important;
+        left: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        margin: 0 !important;
+        transform: translateZ(0) !important;
+        /* Not !important: a page's own overflow: hidden still wins. */
+        overflow-y: auto;
+        overscroll-behavior-y: contain;
       }
       #site-topbar {
         position: fixed;
         top: 0;
         left: 0;
         right: 0;
-        height: ${totalTop};
+        height: var(--site-topbar-height);
         padding-top: ${safeTop};
         padding-inline: 10px;
         display: flex;
@@ -68,19 +110,49 @@
         border-color: #818cf8;
       }
     `;
-    document.head.appendChild(style);
+    (document.head || document.documentElement).appendChild(style);
 
-    const bar = document.createElement("div");
-    bar.id = "site-topbar";
-    bar.setAttribute("dir", "rtl");
+    // Virtualize innerHeight so a page that sizes a canvas with it
+    // measures the area below the bar, not the whole window. Runs in
+    // <head>, before the page's own scripts. Before <body> exists,
+    // estimate from the real height minus the bar (safe-area inset
+    // not included in the estimate).
+    const realInnerHeight =
+      Object.getOwnPropertyDescriptor(window, "innerHeight") ||
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(window), "innerHeight");
+    if (realInnerHeight && realInnerHeight.get) {
+      Object.defineProperty(window, "innerHeight", {
+        configurable: true,
+        get() {
+          return document.body
+            ? document.body.clientHeight
+            : realInnerHeight.get.call(window) - barHeight;
+        },
+      });
+    }
 
-    const a = document.createElement("a");
-    a.href = homeHref;
-    a.textContent = "🏠";
-    a.title = "דף הבית";
-    a.setAttribute("aria-label", "דף הבית");
+    function addBar() {
+      if (document.getElementById("site-topbar")) return;
+      const bar = document.createElement("div");
+      bar.id = "site-topbar";
+      bar.setAttribute("dir", "rtl");
 
-    bar.appendChild(a);
-    document.body.prepend(bar);
-  });
+      const a = document.createElement("a");
+      a.href = homeHref;
+      a.textContent = "🏠";
+      a.title = "דף הבית";
+      a.setAttribute("aria-label", "דף הבית");
+
+      bar.appendChild(a);
+      // Sibling of <body>, not a child: body's transform would make
+      // the bar's own fixed positioning relative to the body.
+      document.documentElement.appendChild(bar);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", addBar);
+    } else {
+      addBar();
+    }
+  })();
 </script>
