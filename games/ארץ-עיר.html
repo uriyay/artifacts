@@ -318,7 +318,7 @@
     function extractIdsFromClaims(claims, prop) {
       const out = [];
       for (const st of (claims?.[prop] || [])) {
-        const id = st?.mainsnak?.datavalue?.value?.id;
+        const id = st && st.mainsnak && st.mainsnak.datavalue && st.mainsnak.datavalue.value && st.mainsnak.datavalue.value.id;
         if (id) out.push(id);
       }
       return out;
@@ -416,7 +416,7 @@
       );
 
       for (const data of searchResponses) {
-        for (const m of (data?.search || [])) {
+        for (const m of ((data && data.search) || [])) {
           if (!seen.has(m.id)) {
             seen.add(m.id);
             matches.push(m);
@@ -439,18 +439,18 @@
       entUrl.searchParams.set('format', 'json');
 
       const entData = await fetchWithTimeout(entUrl.toString(), 4500);
-      const entities = entData?.entities || {};
+      const entities = (entData && entData.entities) || {};
 
       for (const m of matches.slice(0, 12)) {
         const e = entities[m.id];
         if (!e) continue;
         const p31 = extractIdsFromClaims(e.claims, 'P31');
         const p279 = extractIdsFromClaims(e.claims, 'P279');
-        const hasParentTaxon = (e.claims?.P171 || []).length > 0;
+        const hasParentTaxon = ((e.claims && e.claims.P171) || []).length > 0;
         const typeIds = new Set([...p31, ...p279]);
-        const label = e.labels?.he?.value || e.labels?.en?.value || m.label || '';
-        const desc = e.descriptions?.he?.value || e.descriptions?.en?.value || m.description || '';
-        const blob = `${e.labels?.he?.value || ''} ${e.labels?.en?.value || ''} ${e.descriptions?.he?.value || ''} ${e.descriptions?.en?.value || ''}`.toLowerCase();
+        const label = (e.labels && e.labels.he && e.labels.he.value) || (e.labels && e.labels.en && e.labels.en.value) || m.label || '';
+        const desc = (e.descriptions && e.descriptions.he && e.descriptions.he.value) || (e.descriptions && e.descriptions.en && e.descriptions.en.value) || m.description || '';
+        const blob = `${(e.labels && e.labels.he && e.labels.he.value) || ''} ${(e.labels && e.labels.en && e.labels.en.value) || ''} ${(e.descriptions && e.descriptions.he && e.descriptions.he.value) || ''} ${(e.descriptions && e.descriptions.en && e.descriptions.en.value) || ''}`.toLowerCase();
 
         if (checkTextByCategory(categoryKey, blob, typeIds, hasParentTaxon)) {
           return {
@@ -480,7 +480,7 @@
       }
 
       // 1. מילון מקומי מהיר (0ms)
-      if (LOCAL_DICT[categoryKey]?.has(word)) {
+      if (LOCAL_DICT[categoryKey] && LOCAL_DICT[categoryKey].has(word)) {
         return { ok: true, source: 'dict', reason: 'מוכר מהמילון המקומי' };
       }
 

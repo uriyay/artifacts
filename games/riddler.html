@@ -93,11 +93,29 @@ const card=document.getElementById("card");
 const keyFor=t=>"riddle-"+today.getFullYear()+"-"+d+"-"+t;
 
 async function getTopics(){ return TOPICS.map(t=>t.name); }
+function fetchText(url){
+  return new Promise((resolve,reject)=>{
+    const x=new XMLHttpRequest();
+    x.open("GET",url,true);
+    x.onload=()=>{ if(x.status>=200&&x.status<300)resolve(x.responseText);
+      else reject(new Error("rows "+x.status)); };
+    x.onerror=()=>reject(new Error("network"));
+    x.ontimeout=()=>reject(new Error("timeout"));
+    x.timeout=15000;
+    x.send();
+  });
+}
 async function getRows(topic){
   const t=TOPICS.find(x=>x.name===topic);
-  const r=await fetch(toCsvUrl(t.url),{cache:"no-store"});
-  if(!r.ok)throw new Error("rows "+r.status);
-  let rows=parseCSV(await r.text());
+  const url=toCsvUrl(t.url)+"&_="+Date.now();
+  let text;
+  try{ text=await fetchText(url); }
+  catch(e){
+    const r=await fetch(url);
+    if(!r.ok)throw new Error("rows "+r.status);
+    text=await r.text();
+  }
+  let rows=parseCSV(text);
   if(HAS_HEADER)rows=rows.slice(1);
   return rows.filter(r=>r.length>=5&&r[0].trim());
 }
@@ -120,7 +138,21 @@ async function showRiddle(topic,topics){
   card.textContent="טוען…";
   let rows;
   try{rows=await getRows(topic);}
-  catch(e){card.textContent="לא הצלחתי לטעון את הנושא '"+topic+"'.";return;}
+  catch(e){
+    card.innerHTML="";
+    const p=document.createElement("p");
+    p.textContent="לא הצלחתי לטעון את הנושא '"+topic+"' ("+(e&&e.message||e)+").";
+    card.appendChild(p);
+    const retry=document.createElement("button");
+    retry.className="topic";retry.textContent="נסה שוב";
+    retry.onclick=()=>showRiddle(topic,topics);
+    card.appendChild(retry);
+    const back2=document.createElement("button");
+    back2.className="back";back2.textContent="→ חזרה לנושאים";
+    back2.onclick=()=>showTopics(topics);
+    card.appendChild(back2);
+    return;
+  }
   card.innerHTML="";
   const back=document.createElement("button");back.className="back";back.textContent="→ חזרה לנושאים";
   back.onclick=()=>showTopics(topics);card.appendChild(back);

@@ -98,7 +98,7 @@ const lamp=new THREE.PointLight(0xfff2b0,0,18);lamp.position.set(0,2.5,-3);scene
 const shoulder=box(.32,.32,.32,0xff9f1c,.48,1.4,0,hero);
 const markMat=new THREE.MeshBasicMaterial({color:0xff6600,transparent:true,opacity:.7});
 function group(x,yy,z){const g=new THREE.Group();g.position.set(x,yy,z);scene.add(g);return g}
-function add(type,l,z,h){const m=group(l*LANE,h??0,z);
+function add(type,l,z,h){const m=group(l*LANE,(h==null?0:h),z);
 if(type==='low'){box(1.6,.35,.35,0xff9f1c,0,.6,0,m);box(.5,.36,.36,0xffffff,0,.6,0,m);for(const x of[-.6,.6])box(.15,.45,.2,0x1d1b4b,x,.22,0,m)}
 else if(type==='wall'){box(1.7,2.8,.8,0x6a4c93,0,1.4,0,m);box(1.75,.3,.85,0xffcf33,0,2,0,m)}
 else if(type==='drop'){box(1.6,1.2,1,0x222222,0,.6,0,m);box(1.4,.15,.3,0xffffff,0,.9,.5,m);const k=new THREE.Mesh(new THREE.CircleGeometry(1,20),markMat);k.rotation.x=-Math.PI/2;scene.add(k);m.userData.mark=k}
@@ -166,13 +166,13 @@ for(let i=items.length-1;i>=0;i--){const o=items[i],{type,m}=o,p=m.position,u=m.
  if(type==='coin'||PW[type]){m.rotation.y+=dt*4;if(type==='coin'&&pow.magnet>0&&p.z>-10){p.x+=(hero.position.x-p.x)*dt*12;p.y+=(y+1-p.y)*dt*12;p.z+=step*.5}}
  const dx=Math.abs(p.x-hero.position.x),az=Math.abs(p.z);
  if(solid){
-  if(az<.6){u.dx=Math.min(u.dx??9,dx);if(dx<1)u.y=Math.min(u.y??9,y)}
+  if(az<.6){u.dx=Math.min((u.dx==null?9:u.dx),dx);if(dx<1)u.y=Math.min((u.y==null?9:u.y),y)}
   const top=type==='wall'?2.8:type==='low'?.55:type==='enemy'?1.2:1.3;
   if(az<.55&&dx<(type==='low'?1:.8)&&y<top&&p.y<2){
    if(type==='enemy'&&y>.2&&vy<0){vy=8;score+=pow.double>0?100:50;chase=Math.max(0,chase-15);tone(160,.18,'square',700);say('בום!');remove(i);continue}
    if(pow.shield>0){pow.shield=0;sfx.crash();say('המגן הציל אותך!');remove(i);continue}
    over();return}
-  if(!u.done&&sky<=0&&p.z>.6){u.done=true;const h=u.y??9;
+  if(!u.done&&sky<=0&&p.z>.6){u.done=true;const h=(u.y==null?9:u.y);
    if(u.dx<1&&type==='wall'&&y<top){chase+=18;shake=.25;say('שפשוף!')}
    else if(type==='low'&&h<.7){chase+=14;shake=.25;say('נגעת!')}
    else if((type!=='wall'&&h<top+.45)||(u.dx>=.8&&u.dx<1.6)||(p.x===prev*LANE&&prev!==lane&&t-moveT<.45))near_()}

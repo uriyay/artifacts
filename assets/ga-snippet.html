@@ -197,6 +197,14 @@
     '.tv-mode .card-title { font-size: 28px !important; }' +
     '.tv-mode .card-path { font-size: 18px !important; }' +
     '.tv-mode body { cursor: none; }' +
+    '.tv-mode input, .tv-mode textarea { font-size: 26px !important; padding: 14px !important; }' +
+    '.tv-mode button { font-size: 24px; }' +
+    '#tv-kb { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 100000;' +
+    ' background: rgba(10,10,20,.95); border: 2px solid #ffb300; border-radius: 16px; padding: 14px;' +
+    ' display: grid; grid-template-columns: repeat(9, 64px); gap: 8px; direction: rtl; }' +
+    '#tv-kb button { font-size: 30px; padding: 12px 0; border-radius: 10px; border: 1px solid #555;' +
+    ' background: #222; color: #fff; }' +
+    '#tv-kb button.tv-focused { background: #ffb300; color: #000; }' +
     '#tv-hint { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99999;' +
     ' background: rgba(0,0,0,.55); color: #fff; font-size: 22px; text-align: center;' +
     ' padding: 8px 0; direction: rtl; pointer-events: none; }';
@@ -205,6 +213,7 @@
   var mode = 'nav';           // 'nav' | 'game'
   var latched = 0;            // 37 or 39 while that direction is held by latch
   var hintEl = null;
+  var kbEl = null, kbTarget = null, kbIndex = 0;
 
   function setHint() {
     if (!hintEl) {
@@ -247,7 +256,7 @@
   }
 
   function focusables() {
-    var els = document.querySelectorAll('a[href], button, [tabindex]');
+    var els = document.querySelectorAll('a[href], button, input, textarea, select, [tabindex]');
     var out = [];
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
@@ -340,9 +349,74 @@
     // 406 Blue = back to NAV, handled separately
   };
 
+  var KB_KEYS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת'.split('')
+    .concat([' ', '⌫', 'סיום']);
+
+  function openKeyboard(input) {
+    kbTarget = input; kbIndex = 0;
+    if (!kbEl) {
+      kbEl = document.createElement('div');
+      kbEl.id = 'tv-kb';
+      KB_KEYS.forEach(function (k, i) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = k === ' ' ? 'רווח' : k;
+        b.addEventListener('click', function () { kbIndex = i; kbPress(); });
+        kbEl.appendChild(b);
+      });
+      document.body.appendChild(kbEl);
+    }
+    kbEl.style.display = 'grid';
+    markKb();
+    if (hintEl) hintEl.textContent = 'חצים: אות · OK: הקלדה · אדום: מחיקה · כחול: סיום';
+  }
+
+  function markKb() {
+    var btns = kbEl.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('tv-focused', i === kbIndex);
+    }
+  }
+
+  function closeKeyboard() {
+    if (kbEl) kbEl.style.display = 'none';
+    if (kbTarget) { kbTarget.focus(); markFocused(kbTarget); }
+    kbTarget = null;
+    setHint();
+  }
+
+  function kbPress() {
+    var k = KB_KEYS[kbIndex];
+    if (k === 'סיום') { closeKeyboard(); return; }
+    if (k === '⌫') kbTarget.value = kbTarget.value.slice(0, -1);
+    else kbTarget.value += k;
+    kbTarget.dispatchEvent(new Event('input', { bubbles: true }));
+    kbTarget.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function handleKeyboard(code) {
+    var cols = 9;
+    if (code === 37) kbIndex = Math.min(KB_KEYS.length - 1, kbIndex + 1);
+    else if (code === 39) kbIndex = Math.max(0, kbIndex - 1);
+    else if (code === 38) kbIndex = Math.max(0, kbIndex - cols);
+    else if (code === 40) kbIndex = Math.min(KB_KEYS.length - 1, kbIndex + cols);
+    else if (code === 13) { kbPress(); return; }
+    else if (code === 403) {
+      kbTarget.value = kbTarget.value.slice(0, -1);
+      kbTarget.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    else if (code === 406) { closeKeyboard(); return; }
+    else return;
+    markKb();
+  }
+
   function handleKey(type, code, raw) {
+    if (kbTarget) {
+      if (type === 'keydown') handleKeyboard(code);
+      return;
+    }
     var active = document.activeElement;
-    var onControl = active && /^(A|BUTTON)$/.test(active.tagName) &&
+    var onControl = active && /^(A|BUTTON|INPUT|TEXTAREA|SELECT)$/.test(active.tagName) &&
       !isExcluded(active);
 
     if (mode === 'game') {
@@ -385,6 +459,9 @@
       if (moveFocus(code)) return;
     }
     if (type === 'keydown' && code === 13 && onControl) {
+      if (/^(INPUT|TEXTAREA)$/.test(active.tagName)) {
+        openKeyboard(active); return;
+      }
       active.click();
       if (hasLargeCanvas()) enterGameMode();
       return;
@@ -426,6 +503,15 @@
 
   function init() {
     setHint();
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (mode !== 'nav' || kbTarget) return;
+        var a = document.activeElement;
+        if (a && a !== document.body && a.isConnected) return;
+        var els = focusables();
+        if (els.length) { els[0].focus(); markFocused(els[0]); }
+      }).observe(document.body, { childList: true, subtree: true });
+    }
     var els = focusables();
     if (hasLargeCanvas() && !els.length) { enterGameMode(); return; }
     if (els.length &&
