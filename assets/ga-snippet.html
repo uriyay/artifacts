@@ -156,3 +156,142 @@
     }
   })();
 </script>
+
+<script>
+/*
+ * tv-bridge.js — site side of Artifacts TV.
+ *
+ * Load this on the artifacts site (e.g. from assets/ga-snippet.html, so it
+ * reaches every page without editing the game pages themselves).
+ * It activates only in TV mode: ?tv=1 in the URL, a Tizen user agent, or
+ * a saved tv=1 flag. In TV mode it:
+ *   1. tells the wrapper it is ready (wrapper then forwards all keys),
+ *   2. re-dispatches forwarded keys as ordinary KeyboardEvents, so games
+ *      keep listening to keydown/keyup and digits arrive as keyCode 48-57,
+ *   3. adds spatial focus navigation for links/buttons with the arrows,
+ *      and Enter clicks the focused element (only when focus is on one,
+ *      so in-game arrows are untouched).
+ */
+(function () {
+  'use strict';
+  var params = new URLSearchParams(location.search);
+  var isTv = params.get('tv') === '1' ||
+    /Tizen/i.test(navigator.userAgent) ||
+    localStorage.getItem('artifacts-tv') === '1';
+  if (!isTv) return;
+  try { localStorage.setItem('artifacts-tv', '1'); } catch (e) {}
+  document.documentElement.classList.add('tv-mode');
+
+  var style = document.createElement('style');
+  style.textContent =
+    '.tv-mode :focus { outline: 5px solid #ffb300 !important; outline-offset: 4px; }' +
+    '.tv-mode .card:focus { transform: scale(1.04); }' +
+    '.tv-mode body { cursor: none; }';
+  document.head.appendChild(style);
+
+  function dispatch(type, data) {
+    var ev;
+    try {
+      ev = new KeyboardEvent(type, {
+        key: data.key || '', bubbles: true, cancelable: true, repeat: !!data.repeat
+      });
+    } catch (e) {
+      ev = document.createEvent('Event');
+      ev.initEvent(type, true, true);
+    }
+    Object.defineProperty(ev, 'keyCode', { value: data.keyCode });
+    Object.defineProperty(ev, 'which', { value: data.keyCode });
+    ev.__tvBridge = true;
+    var target = document.activeElement && document.activeElement !== document.body
+      ? document.activeElement : document;
+    target.dispatchEvent(ev);
+    return ev;
+  }
+
+  function focusables() {
+    var els = document.querySelectorAll('a[href], button, [tabindex]');
+    var out = [];
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.tabIndex < 0) continue;
+      var r = el.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0) out.push(el);
+    }
+    return out;
+  }
+
+  function moveFocus(code) {
+    var els = focusables();
+    if (!els.length) return false;
+    var cur = document.activeElement;
+    if (!cur || els.indexOf(cur) === -1) { els[0].focus(); return true; }
+    var cr = cur.getBoundingClientRect();
+    var cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
+    var best = null, bestScore = Infinity;
+    els.forEach(function (el) {
+      if (el === cur) return;
+      var r = el.getBoundingClientRect();
+      var dx = (r.left + r.width / 2) - cx;
+      var dy = (r.top + r.height / 2) - cy;
+      var ok = (code === 37 && dx < -4) || (code === 39 && dx > 4) ||
+               (code === 38 && dy < -4) || (code === 40 && dy > 4);
+      if (!ok) return;
+      var primary = (code === 37 || code === 39) ? Math.abs(dx) : Math.abs(dy);
+      var secondary = (code === 37 || code === 39) ? Math.abs(dy) : Math.abs(dx);
+      var score = primary + secondary * 3;
+      if (score < bestScore) { bestScore = score; best = el; }
+    });
+    if (best) { best.focus(); if (best.scrollIntoView) best.scrollIntoView({block:'nearest'}); return true; }
+    return false;
+  }
+
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || d.source !== 'artifacts-tv') return;
+    if (d.type !== 'tv-keydown' && d.type !== 'tv-keyup') return;
+    var type = d.type === 'tv-keydown' ? 'keydown' : 'keyup';
+    var code = d.keyCode;
+    var active = document.activeElement;
+    var onControl = active && /^(A|BUTTON)$/.test(active.tagName);
+
+    if (type === 'keydown' && code >= 37 && code <= 40 && onControl) {
+      if (moveFocus(code)) return;
+    }
+    if (type === 'keydown' && code === 13 && onControl) {
+      active.click();
+      return;
+    }
+    dispatch(type, d);
+  });
+
+  // Native arrows (TV browser, or fallback focus) navigate the same way.
+  document.addEventListener('keydown', function (e) {
+    if (e.__tvBridge) return;
+    var active = document.activeElement;
+    var onControl = active && /^(A|BUTTON)$/.test(active.tagName);
+    if (e.keyCode >= 37 && e.keyCode <= 40) {
+      if (moveFocus(e.keyCode)) e.preventDefault();
+    } else if (e.keyCode === 13 && onControl) {
+      // Let the browser click the focused link itself.
+    }
+  }, true);
+
+  // Start on the first tile so the remote has somewhere to be.
+  function initialFocus() {
+    var els = focusables();
+    if (els.length && (!document.activeElement || document.activeElement === document.body)) {
+      els[0].focus();
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initialFocus);
+  } else {
+    initialFocus();
+  }
+
+  if (window.parent !== window) {
+    window.parent.postMessage(
+      { source: 'artifacts-tv-bridge', type: 'ready' }, '*');
+  }
+})();
+</script>
