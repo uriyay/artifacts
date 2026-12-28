@@ -164,13 +164,20 @@
  * Load this on the artifacts site (e.g. from assets/ga-snippet.html, so it
  * reaches every page without editing the game pages themselves).
  * It activates only in TV mode: ?tv=1 in the URL, a Tizen user agent, or
- * a saved tv=1 flag. In TV mode it:
- *   1. tells the wrapper it is ready (wrapper then forwards all keys),
- *   2. re-dispatches forwarded keys as ordinary KeyboardEvents, so games
- *      keep listening to keydown/keyup and digits arrive as keyCode 48-57,
- *   3. adds spatial focus navigation for links/buttons with the arrows,
- *      and Enter clicks the focused element (only when focus is on one,
- *      so in-game arrows are untouched).
+ * a saved tv=1 flag.
+ *
+ * Two modes:
+ *   NAV  — home/list pages: arrows move a visible focus between
+ *          tiles/links/buttons, OK clicks. The topbar home link, mute
+ *          buttons and on-screen touch pads are never focus targets.
+ *   GAME — pages with a large canvas, after pressing OK on a start
+ *          button (or immediately if there is none): arrows go to the
+ *          game, OK is Space, Red is X (fire), Green is Shift,
+ *          Yellow is Z, Blue returns to NAV.
+ *          Left/Right latch: tap once to keep moving that way, tap the
+ *          same direction again to stop — a TV remote cannot hold
+ *          Right and press Up at the same time, and jump-while-running
+ *          needs exactly that.
  */
 (function () {
   'use strict';
@@ -189,14 +196,42 @@
     '.tv-mode .grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)) !important; gap: 28px !important; }' +
     '.tv-mode .card-title { font-size: 28px !important; }' +
     '.tv-mode .card-path { font-size: 18px !important; }' +
-    '.tv-mode body { cursor: none; }';
+    '.tv-mode body { cursor: none; }' +
+    '.tv-mode input, .tv-mode textarea { font-size: 26px !important; padding: 14px !important; }' +
+    '.tv-mode button { font-size: 24px; }' +
+    '#tv-kb { position: fixed; left: 50%; bottom: 70px; transform: translateX(-50%); z-index: 100000;' +
+    ' background: rgba(10,10,20,.95); border: 2px solid #ffb300; border-radius: 16px; padding: 14px;' +
+    ' display: grid; grid-template-columns: repeat(9, 64px); gap: 8px; direction: rtl; }' +
+    '#tv-kb button { font-size: 30px; padding: 12px 0; border-radius: 10px; border: 1px solid #555;' +
+    ' background: #222; color: #fff; }' +
+    '#tv-kb button.tv-focused { background: #ffb300; color: #000; }' +
+    '#tv-hint { position: fixed; left: 0; right: 0; bottom: 0; z-index: 99999;' +
+    ' background: rgba(0,0,0,.55); color: #fff; font-size: 22px; text-align: center;' +
+    ' padding: 8px 0; direction: rtl; pointer-events: none; }';
   document.head.appendChild(style);
+
+  var mode = 'nav';           // 'nav' | 'game'
+  var latched = 0;            // 37 or 39 while that direction is held by latch
+  var hintEl = null;
+  var kbEl = null, kbTarget = null, kbIndex = 0;
+
+  function setHint() {
+    if (!hintEl) {
+      hintEl = document.createElement('div');
+      hintEl.id = 'tv-hint';
+      document.body.appendChild(hintEl);
+    }
+    hintEl.textContent = mode === 'game'
+      ? 'חצים: תנועה (לחיצה נוספת באותו כיוון עוצרת) · OK: קפיצה · אדום: ירי · כחול: תפריט'
+      : 'חצים: בחירה · OK: פתיחה';
+  }
 
   function dispatch(type, data) {
     var ev;
     try {
       ev = new KeyboardEvent(type, {
-        key: data.key || '', bubbles: true, cancelable: true, repeat: !!data.repeat
+        key: data.key || '', code: data.code || '',
+        bubbles: true, cancelable: true, repeat: !!data.repeat
       });
     } catch (e) {
       ev = document.createEvent('Event');
@@ -204,19 +239,28 @@
     }
     Object.defineProperty(ev, 'keyCode', { value: data.keyCode });
     Object.defineProperty(ev, 'which', { value: data.keyCode });
+    if (data.code && !ev.code) {
+      try { Object.defineProperty(ev, 'code', { value: data.code }); } catch (e2) {}
+    }
     ev.__tvBridge = true;
-    var target = document.activeElement && document.activeElement !== document.body
-      ? document.activeElement : document;
-    target.dispatchEvent(ev);
+    document.dispatchEvent(ev);
     return ev;
   }
 
+  function isExcluded(el) {
+    if (el.closest && el.closest('#site-topbar')) return true;
+    var id = (el.id || '').toLowerCase();
+    if (id === 'mute' || id === 'left' || id === 'right' ||
+        id === 'fire' || id === 'jump') return true;
+    return false;
+  }
+
   function focusables() {
-    var els = document.querySelectorAll('a[href], button, [tabindex]');
+    var els = document.querySelectorAll('a[href], button, input, textarea, select, [tabindex]');
     var out = [];
     for (var i = 0; i < els.length; i++) {
       var el = els[i];
-      if (el.tabIndex < 0) continue;
+      if (el.tabIndex < 0 || isExcluded(el)) continue;
       var r = el.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) out.push(el);
     }
@@ -233,7 +277,9 @@
     var els = focusables();
     if (!els.length) return false;
     var cur = document.activeElement;
-    if (!cur || els.indexOf(cur) === -1) { els[0].focus(); return true; }
+    if (!cur || els.indexOf(cur) === -1) {
+      els[0].focus(); markFocused(els[0]); return true;
+    }
     var cr = cur.getBoundingClientRect();
     var cx = cr.left + cr.width / 2, cy = cr.top + cr.height / 2;
     var best = null, bestScore = Infinity;
@@ -250,69 +296,239 @@
       var score = primary + secondary * 3;
       if (score < bestScore) { bestScore = score; best = el; }
     });
-    if (best) { best.focus(); markFocused(best); if (best.scrollIntoView) best.scrollIntoView({block:'nearest'}); return true; }
+    if (best) {
+      best.focus(); markFocused(best);
+      if (best.scrollIntoView) best.scrollIntoView({ block: 'nearest' });
+      return true;
+    }
     return false;
+  }
+
+  function hasLargeCanvas() {
+    var cs = document.querySelectorAll('canvas');
+    for (var i = 0; i < cs.length; i++) {
+      var r = cs[i].getBoundingClientRect();
+      if (r.width > window.innerWidth * 0.4 &&
+          r.height > window.innerHeight * 0.4) return true;
+    }
+    return false;
+  }
+
+  function enterGameMode() {
+    mode = 'game';
+    markFocused(null);
+    if (document.activeElement && document.activeElement.blur) {
+      document.activeElement.blur();
+    }
+    setHint();
+  }
+
+  function enterNavMode() {
+    releaseLatch();
+    mode = 'nav';
+    var els = focusables();
+    if (els.length) { els[0].focus(); markFocused(els[0]); }
+    setHint();
+  }
+
+  function releaseLatch() {
+    if (latched) {
+      dispatch('keyup', {
+        keyCode: latched,
+        key: latched === 37 ? 'ArrowLeft' : 'ArrowRight',
+        code: latched === 37 ? 'ArrowLeft' : 'ArrowRight'
+      });
+      latched = 0;
+    }
+  }
+
+  var COLOR_KEYS = {
+    403: { keyCode: 88, key: 'x', code: 'KeyX' },          // Red = fire
+    404: { keyCode: 16, key: 'Shift', code: 'ShiftLeft' }, // Green
+    405: { keyCode: 90, key: 'z', code: 'KeyZ' }           // Yellow
+    // 406 Blue = back to NAV, handled separately
+  };
+
+  var KB_KEYS = 'אבגדהוזחטיכךלמםנןסעפףצץקרשת'.split('')
+    .concat([' ', '⌫', 'סיום']);
+
+  function openKeyboard(input) {
+    kbTarget = input; kbIndex = 0;
+    if (!kbEl) {
+      kbEl = document.createElement('div');
+      kbEl.id = 'tv-kb';
+      KB_KEYS.forEach(function (k, i) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.textContent = k === ' ' ? 'רווח' : k;
+        b.addEventListener('click', function () { kbIndex = i; kbPress(); });
+        kbEl.appendChild(b);
+      });
+      document.body.appendChild(kbEl);
+    }
+    kbEl.style.display = 'grid';
+    markKb();
+    if (hintEl) hintEl.textContent = 'חצים: אות · OK: הקלדה · אדום: מחיקה · כחול: סיום';
+  }
+
+  function markKb() {
+    var btns = kbEl.querySelectorAll('button');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('tv-focused', i === kbIndex);
+    }
+  }
+
+  function closeKeyboard() {
+    if (kbEl) kbEl.style.display = 'none';
+    if (kbTarget) { kbTarget.focus(); markFocused(kbTarget); }
+    kbTarget = null;
+    setHint();
+  }
+
+  function kbPress() {
+    var k = KB_KEYS[kbIndex];
+    if (k === 'סיום') { closeKeyboard(); return; }
+    if (k === '⌫') kbTarget.value = kbTarget.value.slice(0, -1);
+    else kbTarget.value += k;
+    kbTarget.dispatchEvent(new Event('input', { bubbles: true }));
+    kbTarget.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+
+  function handleKeyboard(code) {
+    var cols = 9;
+    if (code === 37) kbIndex = Math.min(KB_KEYS.length - 1, kbIndex + 1);
+    else if (code === 39) kbIndex = Math.max(0, kbIndex - 1);
+    else if (code === 38) kbIndex = Math.max(0, kbIndex - cols);
+    else if (code === 40) kbIndex = Math.min(KB_KEYS.length - 1, kbIndex + cols);
+    else if (code === 13) { kbPress(); return; }
+    else if (code === 403) {
+      kbTarget.value = kbTarget.value.slice(0, -1);
+      kbTarget.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    else if (code === 406) { closeKeyboard(); return; }
+    else return;
+    markKb();
+  }
+
+  function handleKey(type, code, raw) {
+    if (kbTarget) {
+      if (type === 'keydown') handleKeyboard(code);
+      return;
+    }
+    var active = document.activeElement;
+    var onControl = active && /^(A|BUTTON|INPUT|TEXTAREA|SELECT)$/.test(active.tagName) &&
+      !isExcluded(active);
+
+    if (mode === 'game') {
+      if (type === 'keydown' && code === 406) { enterNavMode(); return; }
+      if (code === 37 || code === 39) {
+        if (type === 'keydown' && !raw.repeat) {
+          if (latched === code) { releaseLatch(); return; }
+          releaseLatch();
+          latched = code;
+          dispatch('keydown', raw);
+        }
+        return; // keyup swallowed: the latch holds the direction
+      }
+      if (code === 13) { // OK = Space (jump/action), keep Enter too
+        dispatch(type, { keyCode: 32, key: ' ', code: 'Space', repeat: raw.repeat });
+        dispatch(type, raw);
+        return;
+      }
+      if (COLOR_KEYS[code]) {
+        var mapped = COLOR_KEYS[code];
+        dispatch(type, {
+          keyCode: mapped.keyCode, key: mapped.key,
+          code: mapped.code, repeat: raw.repeat
+        });
+        return;
+      }
+      dispatch(type, raw);
+      return;
+    }
+
+    // NAV mode
+    if (type === 'keydown' && code >= 37 && code <= 40) {
+      if (!onControl) {
+        var marked = document.querySelector('.tv-focused');
+        var els = focusables();
+        var target = marked || els[0];
+        if (target) { target.focus(); markFocused(target); }
+        return;
+      }
+      if (moveFocus(code)) return;
+    }
+    if (type === 'keydown' && code === 13 && onControl) {
+      if (/^(INPUT|TEXTAREA)$/.test(active.tagName)) {
+        openKeyboard(active); return;
+      }
+      active.click();
+      if (hasLargeCanvas()) enterGameMode();
+      return;
+    }
+    if (type === 'keydown' && code === 406 && hasLargeCanvas()) {
+      enterGameMode();
+      return;
+    }
+    dispatch(type, raw);
   }
 
   window.addEventListener('message', function (e) {
     var d = e.data;
     if (!d || d.source !== 'artifacts-tv') return;
-    if (d.type !== 'tv-keydown' && d.type !== 'tv-keyup') return;
-    var type = d.type === 'tv-keydown' ? 'keydown' : 'keyup';
-    var code = d.keyCode;
-    var active = document.activeElement;
-    var onControl = active && /^(A|BUTTON)$/.test(active.tagName);
-    if (!onControl && code >= 37 && code <= 40) {
-      var marked = document.querySelector('.tv-focused');
-      var els = focusables();
-      var target = marked || els[0];
-      if (target) { target.focus(); markFocused(target); return true; }
-    }
-
-    if (type === 'keydown' && code >= 37 && code <= 40 && onControl) {
-      if (moveFocus(code)) return;
-    }
-    if (type === 'keydown' && code === 13 && onControl) {
-      active.click();
+    if (d.type === 'tv-navigate-home') {
+      location.href = location.pathname.replace(/[^/]*$/, '') + '?tv=1';
       return;
     }
-    dispatch(type, d);
+    if (d.type !== 'tv-keydown' && d.type !== 'tv-keyup') return;
+    handleKey(d.type === 'tv-keydown' ? 'keydown' : 'keyup', d.keyCode, d);
   });
 
-  // Native arrows (TV browser, or fallback focus) navigate the same way.
+  // Native keys (TV browser): same handling, except Enter on a control
+  // is left to the browser so it clicks exactly once.
   document.addEventListener('keydown', function (e) {
     if (e.__tvBridge) return;
-    var active = document.activeElement;
-    var onControl = active && /^(A|BUTTON)$/.test(active.tagName);
-    if (!onControl && e.keyCode >= 37 && e.keyCode <= 40) {
-      var marked = document.querySelector('.tv-focused');
-      var els = focusables();
-      var target = marked || els[0];
-      if (target) { target.focus(); markFocused(target); e.preventDefault(); return; }
-    }
-    if (e.keyCode >= 37 && e.keyCode <= 40) {
-      if (moveFocus(e.keyCode)) e.preventDefault();
-    } else if (e.keyCode === 13 && onControl) {
-      // Let the browser click the focused link itself.
-    }
+    if (mode === 'nav' && e.keyCode === 13) return;
+    if (e.keyCode >= 37 && e.keyCode <= 40) e.preventDefault();
+    handleKey('keydown', e.keyCode, {
+      keyCode: e.keyCode, key: e.key, code: e.code, repeat: e.repeat
+    });
+  }, true);
+  document.addEventListener('keyup', function (e) {
+    if (e.__tvBridge) return;
+    handleKey('keyup', e.keyCode, {
+      keyCode: e.keyCode, key: e.key, code: e.code, repeat: e.repeat
+    });
   }, true);
 
-  // Start on the first tile so the remote has somewhere to be.
-  function initialFocus() {
+  function init() {
+    setHint();
+    if (window.MutationObserver) {
+      new MutationObserver(function () {
+        if (mode !== 'nav' || kbTarget) return;
+        var a = document.activeElement;
+        if (a && a !== document.body && a.isConnected) return;
+        var els = focusables();
+        if (els.length) { els[0].focus(); markFocused(els[0]); }
+      }).observe(document.body, { childList: true, subtree: true });
+    }
     var els = focusables();
-    if (els.length && (!document.activeElement || document.activeElement === document.body)) {
+    if (hasLargeCanvas() && !els.length) { enterGameMode(); return; }
+    if (els.length &&
+        (!document.activeElement || document.activeElement === document.body)) {
       els[0].focus(); markFocused(els[0]);
+    }
+    if (window.parent !== window) {
+      window.parent.postMessage({
+        source: 'artifacts-tv-bridge', type: 'ready',
+        path: location.pathname
+      }, '*');
     }
   }
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', initialFocus);
+    document.addEventListener('DOMContentLoaded', init);
   } else {
-    initialFocus();
-  }
-
-  if (window.parent !== window) {
-    window.parent.postMessage(
-      { source: 'artifacts-tv-bridge', type: 'ready' }, '*');
+    init();
   }
 })();
 </script>
