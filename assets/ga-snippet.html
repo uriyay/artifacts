@@ -184,8 +184,11 @@
 
   var style = document.createElement('style');
   style.textContent =
-    '.tv-mode :focus { outline: 5px solid #ffb300 !important; outline-offset: 4px; }' +
-    '.tv-mode .card:focus { transform: scale(1.04); }' +
+    '.tv-mode :focus, .tv-mode .tv-focused { outline: 5px solid #ffb300 !important; outline-offset: 4px; }' +
+    '.tv-mode .card:focus, .tv-mode .card.tv-focused { transform: scale(1.04); }' +
+    '.tv-mode .grid { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)) !important; gap: 28px !important; }' +
+    '.tv-mode .card-title { font-size: 28px !important; }' +
+    '.tv-mode .card-path { font-size: 18px !important; }' +
     '.tv-mode body { cursor: none; }';
   document.head.appendChild(style);
 
@@ -220,6 +223,12 @@
     return out;
   }
 
+  function markFocused(el) {
+    var prev = document.querySelectorAll('.tv-focused');
+    for (var i = 0; i < prev.length; i++) prev[i].classList.remove('tv-focused');
+    if (el) el.classList.add('tv-focused');
+  }
+
   function moveFocus(code) {
     var els = focusables();
     if (!els.length) return false;
@@ -241,7 +250,7 @@
       var score = primary + secondary * 3;
       if (score < bestScore) { bestScore = score; best = el; }
     });
-    if (best) { best.focus(); if (best.scrollIntoView) best.scrollIntoView({block:'nearest'}); return true; }
+    if (best) { best.focus(); markFocused(best); if (best.scrollIntoView) best.scrollIntoView({block:'nearest'}); return true; }
     return false;
   }
 
@@ -253,6 +262,12 @@
     var code = d.keyCode;
     var active = document.activeElement;
     var onControl = active && /^(A|BUTTON)$/.test(active.tagName);
+    if (!onControl && code >= 37 && code <= 40) {
+      var marked = document.querySelector('.tv-focused');
+      var els = focusables();
+      var target = marked || els[0];
+      if (target) { target.focus(); markFocused(target); return true; }
+    }
 
     if (type === 'keydown' && code >= 37 && code <= 40 && onControl) {
       if (moveFocus(code)) return;
@@ -269,6 +284,12 @@
     if (e.__tvBridge) return;
     var active = document.activeElement;
     var onControl = active && /^(A|BUTTON)$/.test(active.tagName);
+    if (!onControl && e.keyCode >= 37 && e.keyCode <= 40) {
+      var marked = document.querySelector('.tv-focused');
+      var els = focusables();
+      var target = marked || els[0];
+      if (target) { target.focus(); markFocused(target); e.preventDefault(); return; }
+    }
     if (e.keyCode >= 37 && e.keyCode <= 40) {
       if (moveFocus(e.keyCode)) e.preventDefault();
     } else if (e.keyCode === 13 && onControl) {
@@ -280,7 +301,7 @@
   function initialFocus() {
     var els = focusables();
     if (els.length && (!document.activeElement || document.activeElement === document.body)) {
-      els[0].focus();
+      els[0].focus(); markFocused(els[0]);
     }
   }
   if (document.readyState === 'loading') {
