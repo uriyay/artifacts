@@ -477,7 +477,8 @@
     var d = e.data;
     if (!d || d.source !== 'artifacts-tv') return;
     if (d.type === 'tv-navigate-home') {
-      location.href = location.pathname.replace(/[^/]*$/, '') + '?tv=1';
+      var seg = location.pathname.split('/').filter(Boolean);
+      location.href = '/' + (seg[0] || '') + '/?tv=1';
       return;
     }
     if (d.type !== 'tv-keydown' && d.type !== 'tv-keyup') return;
